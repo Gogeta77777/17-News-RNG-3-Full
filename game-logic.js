@@ -7,6 +7,8 @@ const taglines = [
   'For 17 News',
   'The Threequel'
 ];
+const PROFILE_AVATARS = ['🙂', '😎', '🦊', '🐼', '🐸', '🐱', '🐧', '🦉', '🐲', '⭐', '🎓', '🎄'];
+const PROFILE_ACCENTS = ['#7dd3fc', '#f472b6', '#a78bfa', '#4ade80', '#fbbf24', '#fb7185', '#34d399', '#f8fafc'];
 let currentTaglineIndex = 0;
 let taglineTimer = null;
 let taglineRun = 0;
@@ -30,7 +32,9 @@ const rarityOptions = [
   { key: 'year-7', name: 'Year 7', reward: 900, chance: 7.5, color: '#005f73' },
   { key: 'year-8', name: 'Year 8', reward: 1200, chance: 6, color: '#6d597a' },
   { key: 'william-marks', name: 'William marks', reward: 1400, chance: 5, color: '#f97316' },
-  { key: 'miharu-sato', name: 'Miharu Sato', reward: 1200, chance: 5.5, color: '#e879f9' }
+  { key: 'miharu-sato', name: 'Miharu Sato', reward: 1200, chance: 5.5, color: '#e879f9' },
+  { key: 'liam-evans', name: 'Liam Evans', reward: 1400, chance: 5, color: '#0ea5e9' },
+  { key: 'aidan-wood', name: 'Aidan Wood', reward: 1400, chance: 5, color: '#84cc16' }
 ];
 
 const halloweenRarities = [
@@ -65,8 +69,8 @@ const POTIONS = {
   'luck-ii': { name: 'Luck Potion II', cost: 18000, multiplier: 3, duration: 120, effect: 'luck', effectKey: 'luck' },
   'luck-v': { name: 'Luck Potion V', cost: 0, multiplier: 5, duration: 120, effect: 'luck', effectKey: 'luck', craftOnly: true },
   coin: { name: 'Coin Potion', cost: 10000, multiplier: 2, duration: 120, effect: 'coins', effectKey: 'coin' },
-  'coin-ii': { name: 'Coin Potion II', cost: 0, multiplier: 4, maxMultiplier: 9, duration: 120, effect: 'coins', effectKey: 'coin', craftOnly: true },
-  'finn-potion': { name: 'Finn Potion', cost: 0, multiplier: 10, luckMultiplier: 100, duration: 120, effect: 'coins and luck', effectKey: 'finn-potion', craftOnly: true },
+  'coin-ii': { name: 'Coin Potion II', cost: 0, multiplier: 4, maxMultiplier: 99, duration: 120, effect: 'coins', effectKey: 'coin', craftOnly: true },
+  'finn-potion': { name: 'Finn Potion', cost: 0, multiplier: 10, luckMultiplier: 99, duration: 120, effect: 'coins and luck', effectKey: 'finn-potion', craftOnly: true },
   speed: { name: 'Speed Potion I', cost: 3500, multiplier: 2, duration: 90, effect: 'speed', effectKey: 'speed' },
 };
 
@@ -85,8 +89,8 @@ const TITLES = [
   { id: 'birthday-boy', name: '🎂 Birthday Boy', color: '#f472b6', requirement: 'gift', description: 'Granted by Mr Fernanski' },
   { id: 'senior', name: 'Senior', color: '#14b8a6', requirement: 'rarities:year-7:50,year-8:50', description: 'Collect 50 Year 7 and 50 Year 8 rarities' },
   { id: 'the-beginning', name: 'The Beginning', color: '#d8b4fe', requirement: 'rarities:lord-finn:3', description: 'Collect 3 Lord Finn rarities' },
-  { id: 'to-the-stars', name: 'To the stars', color: '#e2e8f0', requirement: 'spins:1000000', description: 'Complete 1,000,000 rolls' },
-  { id: 'worlds-richest', name: "World's Richest", color: '#cbd5e1', requirement: 'coins:1000000000000', description: 'Reach 1,000,000,000,000 coins' },
+  { id: 'to-the-stars', name: 'To the stars', color: '#22d3ee', requirement: 'spins:1000000', description: 'Complete 1,000,000 rolls' },
+  { id: 'worlds-richest', name: "World's Richest", color: '#fbbf24', requirement: 'coins:1000000000000', description: 'Reach 1,000,000,000,000 coins' },
   { id: 'veteran', name: 'Veteran', color: '#2563eb', requirement: 'code:THETHREEQUEL', description: 'Redeem THETHREEQUEL' },
   { id: 'millionaire', name: 'Millionaire', color: '#4ade80', requirement: 'coins:1000000', description: 'Reach 1,000,000 coins' },
   { id: 'portalmancer', name: 'Portalmancer', color: '#a78bfa', requirement: 'portal', description: 'Open the portal gateway' },
@@ -105,7 +109,7 @@ const TITLES = [
   { id: 'teachers-pet', name: 'Teachers pet', color: '#facc15', requirement: 'teacher-rarities', description: 'Obtain Mrs Joseph Mcglashan, Mr Vaughan, Mrs Bradley, and Mrs Croft' },
 ];
 
-const SILVER_SHINE_TITLE_IDS = new Set(['to-the-stars', 'worlds-richest', 'billionaire', 'this-is-my-year']);
+const SILVER_SHINE_TITLE_IDS = new Set(['billionaire', 'this-is-my-year']);
 
 const CODE_REWARDS = {
   'THETHREEQUEL': { title: 'veteran', coins: 0 }
@@ -166,7 +170,7 @@ let gameState = {
   userTitles: [],
   activeTitle: null,
   potionInventory: { luck: 0, 'luck-ii': 0, coin: 0, 'coin-ii': 0, 'finn-potion': 0, speed: 0 },
-  itemInventory: { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0 }
+  itemInventory: { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, x_ticket: 0 }
 };
 
 // ==================== TAGLINE CYCLING ====================
@@ -329,7 +333,7 @@ function updatePotionDisplay() {
 
 function getPotionMultiplier(potionType) {
   const effect = gameState.activeEffects[potionType];
-  return effect && Date.now() < effect.endTime ? Math.max(1, Number(effect.multiplier) || 1) : 1;
+  return effect && Date.now() < effect.endTime ? Math.min(99, Math.max(1, Number(effect.multiplier) || 1)) : 1;
 }
 
 // ==================== SHOP SYSTEM ====================
@@ -687,11 +691,16 @@ function renderInboxGiftOptions(giftType) {
       ['fragments', 'Portal Fragment'], ['clovers', 'Clover Leaf'], ['essence', 'Sea Essence'],
       ['light_essence', 'Light Essence'], ['finn_energy', 'Finn Energy'],
       ['molten_rock', 'Molten Rock'], ['ancient_ore', 'Ancient Ore'], ['event_controller', 'Event Controller'],
-      ['old_potato_sticker', 'Old Potato Sticker'], ['empty_vial', 'Empty Vial'], ['treasure_chest', 'Treasure Chest']
+      ['old_potato_sticker', 'Old Potato Sticker'], ['empty_vial', 'Empty Vial'], ['treasure_chest', 'Treasure Chest'],
+      ['x_ticket', 'The X Ticket']
     ]
     : giftType === 'potion'
       ? Object.entries(POTIONS).map(([key, potion]) => [key, potion.name])
-      : [];
+      : giftType === 'rarity'
+        ? [...new Map([...rarityOptions, ...globalOptions, ...halloweenRarities, ...diveGlobalOptions]
+          .filter(rarity => !rarity.isItem)
+          .map(rarity => [rarity.key, [rarity.key, rarity.name]])).values()]
+        : [];
   keySelect.innerHTML = options.map(([key, name]) => `<option value="${escapeHtml(key)}">${escapeHtml(name)}</option>`).join('');
   keySelect.disabled = giftType === 'coins' || giftType === 'none';
   amountInput.max = giftType === 'coins' ? String(Number.MAX_SAFE_INTEGER) : '99';
@@ -729,7 +738,7 @@ async function loadInbox(folder = activeInboxFolder) {
   const giftNames = {
     fragments: 'Portal Fragment', clovers: 'Clover Leaf', essence: 'Sea Essence', light_essence: 'Light Essence', finn_energy: 'Finn Energy', molten_rock: 'Molten Rock',
     ancient_ore: 'Ancient Ore', event_controller: 'Event Controller', old_potato_sticker: 'Old Potato Sticker',
-    empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest',
+    empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest', x_ticket: 'The X Ticket',
     '17-news': '17 News', '17-news-reborn': '17 News Reborn', 'the-daily-ellerslilian': 'The Daily Ellerslilian',
     'daniel-poole': 'Daniel Poole', 'dominik-procter': 'Dominik Procter', 'gabe-muir': 'Gabe Muir',
     'inesh-jayasinghe': 'Inesh Jayasinghe', 'leo-thacker': 'Leo Thacker', 'sam-whitworth': 'Sam Whitworth',
@@ -814,6 +823,14 @@ window.refreshInboxBadge = refreshInboxBadge;
 window.handleIncomingInboxMessage = handleIncomingInboxMessage;
 window.getCurrentGameUsername = () => currentUser?.username || '';
 window.getCurrentGameUser = () => currentUser;
+window.refreshCurrentGameUser = async () => {
+  const response = await handleAPI('/api/session');
+  if (response.success && response.user) {
+    updateUI(response.user);
+  } else if (currentUser) {
+    throw new Error(response.error || 'Unable to refresh player inventory.');
+  }
+};
 window.updateGameUser = user => {
   if (!user) return;
   updateUI(user);
@@ -1185,7 +1202,7 @@ function riftRenderProfile() {
   }
   if (points) points.textContent = `${profile.availablePoints} stat point${profile.availablePoints === 1 ? '' : 's'} available`;
   document.querySelectorAll('[data-rift-stat]').forEach(button => {
-    button.disabled = profile.availablePoints < 1;
+    button.disabled = profile.availablePoints < 1 || Number(profile.stats[button.dataset.riftStat]) >= 99;
   });
   if (chestButton) {
     chestButton.disabled = profile.chests < 1;
@@ -1226,13 +1243,14 @@ function riftRenderShop() {
     const row = document.createElement('div');
     row.className = 'rift-shop-item';
     const label = document.createElement('span');
-    label.textContent = `${item.name} · ${item.cost} Rift Shards`;
+    label.textContent = `${item.name} · ${item.cost} Rift Shards${item.description ? ` · ${item.description}` : ''}`;
     const buy = document.createElement('button');
     buy.className = 'btn';
     buy.type = 'button';
     buy.dataset.riftBuy = item.key;
-    buy.textContent = 'BUY';
-    buy.disabled = (Number(riftState.profile?.shards) || 0) < Number(item.cost);
+    const equipped = item.type === 'weapon' && riftState.profile?.weapon === item.key;
+    buy.textContent = equipped ? 'EQUIPPED' : item.type === 'weapon' ? 'BUY · EQUIP' : 'BUY';
+    buy.disabled = equipped || (Number(riftState.profile?.shards) || 0) < Number(item.cost);
     row.append(label, buy);
     container.appendChild(row);
   });
@@ -1245,10 +1263,20 @@ function riftCreateAvatar(player, { local = false, x = 50, y = 50 } = {}) {
   avatar.style.left = `${x}%`;
   avatar.style.top = `${y}%`;
   avatar.style.setProperty('--rift-color', player.color || '#7dd3fc');
+  const profileAvatar = player.profile?.avatar || '🙂';
+  if (isProfileImageData(profileAvatar)) {
+    const image = document.createElement('img');
+    image.className = 'rift-player-avatar-image';
+    image.src = profileAvatar;
+    image.alt = '';
+    avatar.appendChild(image);
+  } else {
+    avatar.dataset.avatar = PROFILE_AVATARS.includes(profileAvatar) ? profileAvatar : '🙂';
+  }
   avatar.setAttribute('aria-label', `${player.username || 'Player'}${player.title ? `, ${player.title}` : ''}`);
   const label = document.createElement('span');
   label.className = 'rift-player-label';
-  label.textContent = player.username || 'Player';
+  label.textContent = player.profile?.displayName || player.username || 'Player';
   if (player.title) {
     const title = document.createElement('small');
     title.className = 'rift-player-title';
@@ -1270,7 +1298,8 @@ function riftRenderLobby() {
   const localPlayer = riftState.roster.find(player => String(player.username).toLowerCase() === currentName) || {
     username: currentUser?.username || 'You',
     title: currentUser?.active_title || '',
-    color: currentUser?.active_title === 'owner' ? '#fbbf24' : currentUser?.active_title === 'admin' ? '#fb7185' : '#7dd3fc'
+    color: currentUser?.active_title === 'owner' ? '#fbbf24' : currentUser?.active_title === 'admin' ? '#fb7185' : currentUser?.profile?.accent || '#7dd3fc',
+    profile: currentUser?.profile
   };
   const players = riftState.roster.some(player => String(player.username).toLowerCase() === currentName)
     ? riftState.roster
@@ -1288,7 +1317,7 @@ function riftRenderLobby() {
     card.style.setProperty('--rift-color', player.color || '#7dd3fc');
     const dot = document.createElement('i');
     const name = document.createElement('span');
-    name.textContent = `${player.username}${player.title ? ` · ${player.title}` : ''}${isLocal ? ' (You)' : ''}`;
+    name.textContent = `${player.profile?.displayName || player.username}${player.title ? ` · ${player.title}` : ''}${isLocal ? ' (You)' : ''}`;
     card.append(dot, name);
     if (!isLocal && riftState.partyId && riftState.party?.leader === currentName) {
       card.title = 'Use the invite field to invite this player.';
@@ -1478,11 +1507,11 @@ function riftUpdateConvertPreview() {
   const preview = document.getElementById('rift-convert-preview');
   if (!input || !preview) return;
   const amount = Number(input.value);
-  if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(amount * 1_000_000)) {
+  if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(amount * 100_000_000)) {
     preview.textContent = 'Enter a whole number of at least 1 Shard.';
     return;
   }
-  preview.textContent = `${amount.toLocaleString()} Shard${amount === 1 ? '' : 's'} → ${(amount * 1_000_000).toLocaleString()} coins`;
+  preview.textContent = `${amount.toLocaleString()} Shard${amount === 1 ? '' : 's'} → ${(amount * 100_000_000).toLocaleString()} coins`;
 }
 
 const RIFT_NPC_POSITIONS = {
@@ -1917,8 +1946,8 @@ function riftMovementFrame(timestamp) {
   if (gameState.currentDimension === 'rift-realm' && (direction.x || direction.y) && (!riftState.battle || riftState.battleHealth > 0)) {
     const target = movingInBattle ? riftState.battlePosition : riftState.position;
     const profile = riftState.profile;
-    const speedMultiplier = profile?.buff && Number(profile.buff.endsAt) > Date.now() ? Number(profile.buff.speedMultiplier) || 1 : 1;
-    const speed = (18 + (Number(profile?.stats?.speed) || 0) * 2.5) * speedMultiplier * (dashing ? 3.5 : 1);
+    const speedMultiplier = profile?.buff && Number(profile.buff.endsAt) > Date.now() ? Math.min(99, Number(profile.buff.speedMultiplier) || 1) : 1;
+    const speed = Math.min(99, Math.min(99, 18 + Math.min(99, Number(profile?.stats?.speed) || 0) * 2.5) * speedMultiplier * (dashing ? 3.5 : 1));
     const elapsed = Math.min(50, Math.max(0, timestamp - (riftState.lastFrameAt || timestamp)));
     riftState.lastFrameAt = timestamp;
     const magnitude = Math.hypot(direction.x, direction.y) || 1;
@@ -2459,7 +2488,7 @@ function renderInventory(user) {
           <div class="potion-inventory-copy">
             <h4>${emoji} ${potion.name}</h4>
             <span>x${count} available</span>
-            ${key === 'coin-ii' ? '<small>4× coins · stack cap up to 9×</small>' : key === 'finn-potion' ? '<small>10× coins · 100× luck · overrides normal caps</small>' : ''}
+            ${key === 'coin-ii' ? '<small>4× coins · stack cap up to 99×</small>' : key === 'finn-potion' ? '<small>10× coins · 99× luck · respects the 99× cap</small>' : ''}
           </div>
           <button class="btn potion-use" type="button">Use Now</button>
         `;
@@ -2483,6 +2512,7 @@ function renderInventory(user) {
       { name: 'Ancient Ore', count: gameState.itemInventory.ancient_ore || 0, emoji: '⛏️' },
       { name: 'Event Controller', count: gameState.itemInventory.event_controller || 0, emoji: '🎛️' },
       { name: 'Treasure Chest', count: gameState.itemInventory.treasure_chest || 0, emoji: '🧰', openChest: true },
+      { name: 'The X Ticket', count: gameState.itemInventory.x_ticket || 0, emoji: '🎟️' },
       { name: 'Old Potato Sticker', count: gameState.itemInventory.old_potato_sticker || 0, emoji: '🏷️' },
       { name: 'Empty Vial', count: gameState.itemInventory.empty_vial || 0, emoji: '🧪' }
     ];
@@ -2558,6 +2588,66 @@ function renderRarityCatalog() {
   }
 }
 
+function isProfileImageData(avatar) {
+  return /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+={0,2}$/i.test(String(avatar || ''));
+}
+
+function renderProfileAvatarPreview(container, avatar) {
+  if (!container) return;
+  container.replaceChildren();
+  if (isProfileImageData(avatar)) {
+    const image = document.createElement('img');
+    image.src = avatar;
+    image.alt = '';
+    image.className = 'profile-avatar-image';
+    container.appendChild(image);
+  } else {
+    container.textContent = PROFILE_AVATARS.includes(avatar) ? avatar : '🙂';
+  }
+}
+
+async function createProfileAvatarDataUrl(file) {
+  const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  if (!allowedTypes.has(file.type)) throw new Error('Choose a JPG, PNG, or WebP picture.');
+  if (file.size > 8 * 1024 * 1024) throw new Error('Choose a picture smaller than 8 MB.');
+  const source = URL.createObjectURL(file);
+  const image = new Image();
+  try {
+    image.src = source;
+    await image.decode();
+  } catch {
+    throw new Error('Unable to read that picture.');
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+  if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth > 12000 || image.naturalHeight > 12000) {
+    throw new Error('That picture has unsupported dimensions.');
+  }
+  const cropSize = Math.min(image.naturalWidth, image.naturalHeight);
+  const cropX = (image.naturalWidth - cropSize) / 2;
+  const cropY = (image.naturalHeight - cropSize) / 2;
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Picture editing is unavailable in this browser.');
+
+  const encode = (size, quality) => {
+    canvas.width = size;
+    canvas.height = size;
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, size, size);
+    context.drawImage(image, cropX, cropY, cropSize, cropSize, 0, 0, size, size);
+    let dataUrl = canvas.toDataURL('image/webp', quality);
+    if (!dataUrl.startsWith('data:image/webp;')) dataUrl = canvas.toDataURL('image/jpeg', quality);
+    return dataUrl;
+  };
+  let avatar = encode(128, 0.78);
+  if (avatar.length > 32_768) avatar = encode(96, 0.62);
+  if (avatar.length > 32_768 || !isProfileImageData(avatar)) {
+    throw new Error('That picture could not be compressed enough. Try a simpler image.');
+  }
+  return avatar;
+}
+
 // ==================== UI UPDATES ====================
 function updateUI(user) {
   currentUser = user;
@@ -2566,7 +2656,7 @@ function updateUI(user) {
   if (user.is_admin) setShutdownScreen(false);
   
   // Load game state from user
-  gameState.itemInventory = user.items || { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0 };
+  gameState.itemInventory = user.items || { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, x_ticket: 0 };
   gameState.potionInventory = user.potions || { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 };
   gameState.userTitles = user.titles || [];
   gameState.activeTitle = user.active_title || null;
@@ -2578,12 +2668,25 @@ function updateUI(user) {
     window.updateGatewayWatch?.();
   
   const usernameDisplay = document.getElementById('game-username');
-  usernameDisplay.textContent = user.username;
+  usernameDisplay.textContent = user.profile?.displayName || user.username;
   usernameDisplay.classList.remove('title-owner', 'title-admin', 'title-birthday-boy', 'title-to-the-stars', 'title-worlds-richest', 'title-billionaire', 'title-this-is-my-year', 'title-silver-shine');
   if (['owner', 'admin', 'birthday-boy', 'to-the-stars', 'worlds-richest', 'billionaire', 'this-is-my-year'].includes(user.active_title)) {
     usernameDisplay.classList.add(`title-${user.active_title}`);
   }
   if (SILVER_SHINE_TITLE_IDS.has(user.active_title)) usernameDisplay.classList.add('title-silver-shine');
+  const profileForm = document.getElementById('profile-editor-form');
+  if (profileForm) {
+    profileForm.elements.displayName.value = user.profile?.displayName || user.username;
+    profileForm.elements.bio.value = user.profile?.bio || '';
+    profileForm.elements.avatar.value = user.profile?.avatar || '🙂';
+    const avatarChoice = document.getElementById('profile-avatar-choice');
+    if (avatarChoice) avatarChoice.value = PROFILE_AVATARS.includes(profileForm.elements.avatar.value) ? profileForm.elements.avatar.value : '🙂';
+    profileForm.elements.accent.value = user.profile?.accent || '#7dd3fc';
+    renderProfileAvatarPreview(document.getElementById('profile-avatar-preview'), user.profile?.avatar || '🙂');
+    const avatarFile = document.getElementById('profile-avatar-file');
+    if (avatarFile) avatarFile.value = '';
+    document.getElementById('profile-display-preview').textContent = user.profile?.displayName || user.username;
+  }
   document.getElementById('game-coins').textContent = `🪙 ${formatCoins(user.coins)} coins`;
   const totalRolls = document.getElementById('settings-total-rolls');
   if (totalRolls) totalRolls.textContent = formatCoins(user.spins || 0);
@@ -2685,7 +2788,7 @@ function formatChatTimestamp(timestamp) {
   return `${day} · ${time}`;
 }
 
-function addChatMessage(username, message, timestamp, isSystem = false, title = null, titleColor = '#7dd3fc', isGlobalDrop = false, announceGlobalDrop = false, isAnnouncement = false, replyTo = null, messageId = null, attachment = null, containerId = null) {
+function addChatMessage(username, message, timestamp, isSystem = false, title = null, titleColor = '#7dd3fc', isGlobalDrop = false, announceGlobalDrop = false, isAnnouncement = false, replyTo = null, messageId = null, attachment = null, containerId = null, profile = null) {
   const chatMessages = document.getElementById(containerId || (isGlobalDrop ? 'global-chat-messages' : 'chat-messages'));
   if (!chatMessages) return;
   
@@ -2723,7 +2826,14 @@ function addChatMessage(username, message, timestamp, isSystem = false, title = 
     const prestigeTitle = titleDefinition && ['owner', 'admin', 'birthday-boy', 'global-headliner', 'halloween-2026', 'multi-millionaire', 'willpower', 'this-is-my-year', 'billionaire', 'senior', 'the-beginning', 'to-the-stars', 'worlds-richest'].includes(titleDefinition.id);
     const wearerTitleClass = ['owner', 'admin', 'birthday-boy', 'to-the-stars', 'worlds-richest', 'billionaire', 'this-is-my-year'].includes(titleDefinition?.id) ? ` title-${titleDefinition.id}` : '';
     const silverShineClass = SILVER_SHINE_TITLE_IDS.has(titleDefinition?.id) ? ' title-silver-shine' : '';
-    const titleLabel = displayTitle ? `<span class="chat-title-badge${prestigeTitle ? ' prestige-title' : ''}" title="${escapeHtml(titleRequirement)}" style="--title-color:${displayColor};"><span class="chat-title-name">${titleDefinition ? renderTitleName(titleDefinition) : escapeHtml(displayTitle)}</span></span>` : '';
+    const specialTitleShine = ['to-the-stars', 'worlds-richest'].includes(titleDefinition?.id) ? ` title-effect-${titleDefinition.id}` : '';
+    const avatar = profile?.avatar || '🙂';
+    const avatarContent = isProfileImageData(avatar)
+      ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy">`
+      : escapeHtml(PROFILE_AVATARS.includes(avatar) ? avatar : '🙂');
+    const displayName = profile?.displayName || username;
+    const displayUser = displayName === username ? escapeHtml(username) : `${escapeHtml(displayName)} <small>@${escapeHtml(username)}</small>`;
+    const titleLabel = displayTitle ? `<span class="chat-title-badge${prestigeTitle ? ' prestige-title' : ''}${specialTitleShine}" title="${escapeHtml(titleRequirement)}" style="--title-color:${displayColor};"><span class="chat-title-name">${titleDefinition ? renderTitleName(titleDefinition) : escapeHtml(displayTitle)}</span></span>` : '';
     const replyContext = replyTo?.username && replyTo?.message
       ? `<div class="chat-reply-context"><strong>Replying to ${escapeHtml(replyTo.username)}</strong><span>${escapeHtml(replyTo.message)}</span></div>`
       : '';
@@ -2734,7 +2844,7 @@ function addChatMessage(username, message, timestamp, isSystem = false, title = 
       ${replyContext}
       ${isAnnouncement ? '<span class="global-drop-kicker">ADMIN EVENT</span>' : ''}
       ${isGlobalDrop ? '<span class="global-drop-kicker">GLOBAL DROP</span>' : ''}
-      <span class="username" style="font-weight: bold;">${titleLabel}<span class="username-text${wearerTitleClass}${silverShineClass}">${escapeHtml(username)}</span>:</span>
+      <span class="username" style="font-weight: bold;"><span class="chat-profile-avatar" aria-hidden="true">${avatarContent}</span>${titleLabel}<span class="username-text${wearerTitleClass}${silverShineClass}">${displayUser}</span>:</span>
       <span>${escapeHtml(message)}</span>
       ${replyButton}
       <br><small style="opacity: 0.7;">${time}</small>
@@ -3228,7 +3338,7 @@ async function loadAdminInboxLog() {
   const itemNames = {
     fragments: 'Portal Fragment', clovers: 'Clover Leaf', essence: 'Sea Essence', light_essence: 'Light Essence',
     molten_rock: 'Molten Rock', ancient_ore: 'Ancient Ore', event_controller: 'Event Controller',
-    old_potato_sticker: 'Old Potato Sticker', empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest'
+    old_potato_sticker: 'Old Potato Sticker', empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest', x_ticket: 'The X Ticket'
   };
   list.replaceChildren(...response.messages.map(message => {
     const row = document.createElement('div');
@@ -3581,6 +3691,8 @@ const LIVE_EVENT_PRESENTATION = {
   'prismfall': { className: 'prismfall-live', startId: 'activate-prismfall', stopId: 'deactivate-prismfall' },
   'gravity-well': { className: 'gravity-well-live', startId: 'activate-gravity-well', stopId: 'deactivate-gravity-well' },
   'confetti-party': { className: 'confetti-party-live', startId: 'activate-confetti-party', stopId: 'deactivate-confetti-party' },
+  'festive-time': { className: 'festive-time-live', startId: 'activate-festive-time', stopId: 'deactivate-festive-time' },
+  'year-8-graduation': { className: 'year-8-graduation-live', startId: 'activate-year-8-graduation', stopId: null },
   blackhole: { className: 'blackhole-live', startId: 'activate-blackhole', stopId: null, shakeEveryMs: 12000 },
   'nuclear-fallout': { className: 'nuclear-fallout-live', startId: 'activate-nuclear-fallout', stopId: 'deactivate-nuclear-fallout', shakeAfterMs: [1950] }
 };
@@ -3592,12 +3704,24 @@ let eventCameraShakeTimers = [];
 let finnEventAnnouncementTimer = null;
 let lastFinnEventAnnouncement = null;
 let finnHourlyAnnouncementTimer = null;
+let year8GraduationTimer = null;
+let year8GraduationFinalTimer = null;
 const FINN_EVENT_DIALOGUES = {
   'starlight-surge': ['The stars are answering your call. Keep your eyes on the signal.', 'A bright current is crossing the sky. Make every roll count.', 'I have tuned the gateway to the stars. This surge will not last forever.'],
   'meteor-shower': ['Meteor trails incoming. Stay sharp and let the sky do its work.', 'The upper atmosphere is singing. Each streak carries a little luck.', 'I opened a path through the meteor field. Do try not to blink.'],
   'abyssal-resonance': ['Something ancient is humming beneath the waves.', 'The deep has heard us. Let the resonance guide your next roll.', 'Abyssal currents are rising. The Sea Realm will feel this one.'],
-  'confetti-party': ['A little color does wonders for morale. Let the celebration begin!', 'I borrowed a few stars and turned them into confetti. You are welcome.', 'The gateway is in a festive mood. Try to catch a lucky piece.']
+  'confetti-party': ['A little color does wonders for morale. Let the celebration begin!', 'I borrowed a few stars and turned them into confetti. You are welcome.', 'The gateway is in a festive mood. Try to catch a lucky piece.'],
+  'festive-time': ['Snow is falling across every realm. I brought presents; do try to share the luck.', 'The Rift is wearing its winter colors. Let the presents and good fortune find you.', 'A little festive magic: 25 times the luck, and 25 times the coins.']
 };
+
+const YEAR_8_FAREWELL_LINES = [
+  'The first fireworks are for every Year 8 who made this year brighter.',
+  'You filled these halls with stories, laughter, and more than a few surprises.',
+  'Take your memories, your friendships, and everything you have learned with you.',
+  'The next chapter is waiting. Be brave, be kind, and make it your own.',
+  'Thank you for being part of this era. We will remember you.',
+  'One last spark for the Year 8s. Your next adventure starts now.'
+];
 
 function triggerCameraShake() {
   document.body.classList.remove('event-camera-shake');
@@ -3618,6 +3742,9 @@ function clearEventVisuals() {
   eventCameraShakeTimers = [];
   document.body.classList.remove('event-camera-shake');
   Object.values(LIVE_EVENT_PRESENTATION).forEach(event => document.body.classList.remove(event.className));
+  clearInterval(year8GraduationTimer);
+  clearTimeout(year8GraduationFinalTimer);
+  document.querySelector('.year8-graduation-overlay')?.remove();
   clearTimeout(blackholeFinaleStartTimer);
   clearTimeout(blackholeFinaleEndTimer);
   document.querySelector('.blackhole-finale-overlay')?.remove();
@@ -3787,6 +3914,28 @@ function createAdminEventVisual(eventName, eventData = {}) {
       star.style.setProperty('--star-size', `${3 + Math.random() * 6}px`);
       layer.appendChild(star);
     }
+  } else if (eventName === 'festive-time') {
+    for (let index = 0; index < 38; index += 1) {
+      const snowflake = document.createElement('span');
+      snowflake.className = 'festive-snowflake';
+      snowflake.textContent = index % 4 === 0 ? '❄' : '·';
+      snowflake.style.setProperty('--snow-left', `${Math.random() * 100}%`);
+      snowflake.style.setProperty('--snow-size', `${10 + Math.random() * 15}px`);
+      snowflake.style.setProperty('--snow-duration', `${8 + Math.random() * 8}s`);
+      snowflake.style.setProperty('--snow-delay', `${Math.random() * -12}s`);
+      snowflake.style.setProperty('--snow-drift', `${-60 + Math.random() * 120}px`);
+      layer.appendChild(snowflake);
+    }
+    for (let index = 0; index < 8; index += 1) {
+      const present = document.createElement('span');
+      present.className = 'festive-present';
+      present.textContent = index % 2 ? '🎁' : '🎄';
+      present.style.setProperty('--present-left', `${Math.random() * 100}%`);
+      present.style.setProperty('--present-size', `${18 + Math.random() * 12}px`);
+      present.style.setProperty('--present-duration', `${10 + Math.random() * 8}s`);
+      present.style.setProperty('--present-delay', `${Math.random() * -14}s`);
+      layer.appendChild(present);
+    }
   }
   if (eventName === 'abyssal-resonance') {
     for (let index = 0; index < 24; index += 1) {
@@ -3856,9 +4005,9 @@ function showFinnHourlyEvent(event) {
   copy.className = 'finn-event-copy finn-hourly-copy';
   const name = document.createElement('span');
   name.className = 'finn-event-name';
-  name.textContent = 'LORD FINN · HOURLY VISIT';
+  name.textContent = '🎅 SANTA LORD FINN · HOURLY VISIT';
   const dialogue = document.createElement('p');
-  dialogue.textContent = event?.dialogue || 'The gateway held long enough. Take this, and stay away from the third realm.';
+  dialogue.textContent = event?.dialogue || 'Ho ho ho! A gift for every traveler. Keep the Rift warm, and watch the snow.';
   const reward = document.createElement('strong');
   reward.className = 'finn-hourly-reward';
   reward.textContent = 'Choosing your reward…';
@@ -3880,11 +4029,69 @@ function showFinnHourlyReward(data) {
     : `${Number(reward.amount) === 1 ? '' : `${reward.amount} × `}${reward.name}`;
   const rewardLine = document.querySelector('.finn-hourly-reward');
   if (rewardLine) rewardLine.textContent = `Your hourly gift: ${rewardLabel}`;
-  showPopup(`Lord Finn gave you ${rewardLabel}.`, '#7c3aed');
+  showPopup(`Santa Lord Finn gave you ${rewardLabel}.`, '#7c3aed');
 }
 
 window.showFinnHourlyEvent = showFinnHourlyEvent;
 window.showFinnHourlyReward = showFinnHourlyReward;
+
+function showYear8Graduation(event) {
+  clearInterval(year8GraduationTimer);
+  clearTimeout(year8GraduationFinalTimer);
+  year8GraduationFinalTimer = null;
+  document.querySelector('.year8-graduation-overlay')?.remove();
+  const overlay = document.createElement('section');
+  overlay.className = 'year8-graduation-overlay';
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-live', 'polite');
+  const title = document.createElement('strong');
+  title.textContent = 'YEAR 8 GRADUATION';
+  const line = document.createElement('p');
+  overlay.append(title, line);
+  for (let index = 0; index < 14; index += 1) {
+    const firework = document.createElement('i');
+    firework.className = 'graduation-firework';
+    firework.style.setProperty('--firework-left', `${6 + Math.random() * 88}%`);
+    firework.style.setProperty('--firework-top', `${8 + Math.random() * 78}%`);
+    firework.style.setProperty('--firework-delay', `${Math.random() * -1.7}s`);
+    firework.style.setProperty('--firework-color', ['#fbbf24', '#38bdf8', '#f472b6', '#4ade80'][index % 4]);
+    overlay.appendChild(firework);
+  }
+  document.body.appendChild(overlay);
+  const startedAt = Date.parse(event?.startedAt) || Date.now();
+  let lastLine = -1;
+  const updateLine = () => {
+    const elapsed = Math.max(0, Date.now() - startedAt);
+    if (elapsed >= 30000) {
+      clearInterval(year8GraduationTimer);
+      year8GraduationTimer = null;
+      return;
+    }
+    const index = Math.min(YEAR_8_FAREWELL_LINES.length - 1, Math.floor(elapsed / 5000));
+    if (index !== lastLine) {
+      lastLine = index;
+      line.textContent = `Lord Finn: ${YEAR_8_FAREWELL_LINES[index]}`;
+    }
+  };
+  updateLine();
+  year8GraduationTimer = setInterval(updateLine, 1000);
+}
+
+function showYear8GraduationFinale() {
+  clearTimeout(year8GraduationFinalTimer);
+  document.querySelector('.year8-graduation-overlay')?.remove();
+  const finale = document.createElement('aside');
+  finale.className = 'year8-graduation-overlay year8-graduation-final';
+  finale.setAttribute('role', 'status');
+  finale.setAttribute('aria-live', 'polite');
+  const title = document.createElement('strong');
+  title.textContent = 'End of an era, once again!';
+  const message = document.createElement('p');
+  message.textContent = 'Farewell, Year 8s. Thank you for the memories, the friendships, and everything you brought to this community. This is not the end of your story — just the start of the next chapter.';
+  finale.append(title, message);
+  document.body.appendChild(finale);
+  year8GraduationFinalTimer = setTimeout(() => finale.remove(), 10000);
+}
 
 function applyThemeEvent(eventData, legacyInitiatedBy = 'Admin') {
   const event = typeof eventData === 'string' ? { eventName: eventData, initiatedBy: legacyInitiatedBy } : eventData || {};
@@ -3892,7 +4099,7 @@ function applyThemeEvent(eventData, legacyInitiatedBy = 'Admin') {
   const presentation = LIVE_EVENT_PRESENTATION[eventName];
   if (!presentation) return;
   const active = event.active !== false;
-  if (active) showFinnEventAnnouncement(event);
+  if (active && eventName !== 'year-8-graduation') showFinnEventAnnouncement(event);
   const title = event.title || eventName.replaceAll('-', ' ');
   const description = event.description || 'Special rewards are active';
   const rewardDetails = event.rewardSummary ? `Rewards: ${event.rewardSummary}` : description;
@@ -3902,12 +4109,14 @@ function applyThemeEvent(eventData, legacyInitiatedBy = 'Admin') {
 
   if (active) {
     createAdminEventVisual(eventName, event);
+    if (eventName === 'year-8-graduation') showYear8Graduation(event);
     if (startButton) startButton.hidden = true;
     if (stopButton) stopButton.hidden = false;
     if (status) status.textContent = Number(event.expiresAt) ? 'LIVE · Timed event' : 'LIVE · No time limit';
   } else {
     clearEventVisuals();
     if (eventName === 'blackhole') startBlackholeFinale();
+    if (eventName === 'year-8-graduation') showYear8GraduationFinale();
     if (startButton) startButton.hidden = false;
     if (stopButton) stopButton.hidden = true;
     if (status) status.textContent = 'Ready · stays live until ended';
@@ -4414,8 +4623,56 @@ function setupRollButton() {
 
 // ==================== INITIALIZATION ====================
 document.addEventListener('DOMContentLoaded', () => {
+  document.body.classList.add('update-eight-festive');
   document.getElementById('login-form')?.addEventListener('submit', handleLogin);
   document.getElementById('register-form')?.addEventListener('submit', handleRegister);
+  const profileEditor = document.getElementById('profile-editor-form');
+  profileEditor?.addEventListener('input', () => {
+    document.getElementById('profile-display-preview').textContent = profileEditor.elements.displayName.value || currentUser?.username || 'Player';
+  });
+  document.getElementById('profile-avatar-choice')?.addEventListener('change', event => {
+    const avatar = event.currentTarget.value;
+    profileEditor.elements.avatar.value = avatar;
+    document.getElementById('profile-avatar-file').value = '';
+    renderProfileAvatarPreview(document.getElementById('profile-avatar-preview'), avatar);
+  });
+  document.getElementById('profile-avatar-file')?.addEventListener('change', async event => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const avatar = await createProfileAvatarDataUrl(file);
+      profileEditor.elements.avatar.value = avatar;
+      renderProfileAvatarPreview(document.getElementById('profile-avatar-preview'), avatar);
+    } catch (error) {
+      input.value = '';
+      showPopup(error.message || 'Unable to use that profile picture.', 'error');
+    }
+  });
+  profileEditor?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector('button[type="submit"]');
+    const fields = new FormData(form);
+    setLoading(submit, true, 'Saving...');
+    const response = await handleAPI('/api/profile/customize', {
+      method: 'POST',
+      body: {
+        displayName: fields.get('displayName'),
+        bio: fields.get('bio'),
+        avatar: fields.get('avatar'),
+        accent: fields.get('accent')
+      }
+    });
+    if (response.success) {
+      currentUser = response.user;
+      updateUI(currentUser);
+      showPopup('Profile updated.', 'success');
+    } else {
+      showPopup(response.error || 'Unable to save profile changes.', 'error');
+    }
+    setLoading(submit, false);
+  });
   document.getElementById('login-btn')?.addEventListener('click', () => showPage('login'));
   document.getElementById('register-btn')?.addEventListener('click', () => showPage('register'));
   document.getElementById('show-login')?.addEventListener('click', event => {
