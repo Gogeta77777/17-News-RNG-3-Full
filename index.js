@@ -88,13 +88,21 @@ let nextRiftBattleId = 1;
 const playtimeLastTick = new Map();
 const playtimeWritesInFlight = new Set();
 const inboxClaimsInFlight = new Set();
-const INBOX_ITEM_GIFTS = new Set(['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest']);
+const INBOX_ITEM_GIFTS = new Set(['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest', 'x_ticket']);
+const PROFILE_AVATARS = ['🙂', '😎', '🦊', '🐼', '🐸', '🐱', '🐧', '🦉', '🐲', '⭐', '🎓', '🎄'];
+const PROFILE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const CHAT_IMAGE_TYPES = new Set([...PROFILE_IMAGE_TYPES, 'image/gif']);
+const PROFILE_AVATAR_MAX_BYTES = 24 * 1024;
+const CHAT_ATTACHMENT_MAX_BYTES = 480 * 1024;
+const PROFILE_ACCENTS = new Set(['#7dd3fc', '#f472b6', '#a78bfa', '#4ade80', '#fbbf24', '#fb7185', '#34d399', '#f8fafc']);
 
 const RIFT_BOSSES = {
   'corrupted-lord-finn-full-power': {
     name: 'Corrupted Lord Finn (Full Power)',
+    avatar: '👿',
+    color: '#fb7185',
     maxHp: 750,
-    shards: 1,
+    shards: 8,
     xp: 120,
     telegraphMs: [2400, 2100, 1800],
     attackMs: [5000, 5600, 6200],
@@ -104,25 +112,134 @@ const RIFT_BOSSES = {
   },
   'rift-angel': {
     name: 'Rift Angel',
+    avatar: '👼',
+    color: '#c4b5fd',
     maxHp: 1250,
-    shards: 2,
+    shards: 14,
     xp: 240,
     telegraphMs: [2200, 1900, 1600],
     attackMs: [5200, 5900, 6600],
     attackPeriodMs: [1400, 1200, 1000],
     stunMs: 4500,
     patterns: [['HALO NOVA', 'RIFT RAIN', 'LIGHT SPEARS'], ['HALO NOVA', 'LIGHT SPEARS', 'VOID RAIN'], ['CELESTIAL SPIRAL', 'VOID RAIN', 'LIGHT SPEARS']]
+  },
+  'rift-warden': {
+    name: 'The Rift Warden',
+    avatar: '🛡️',
+    color: '#60a5fa',
+    maxHp: 900,
+    shards: 10,
+    xp: 160,
+    telegraphMs: [2400, 2100, 1800],
+    attackMs: [5000, 5400, 5900],
+    attackPeriodMs: [1500, 1350, 1200],
+    stunMs: 4400,
+    patterns: [['RIFT BOLTS', 'RIFT SWEEP'], ['RIFT BOLTS', 'FRACTURE BURST'], ['RIFT SWEEP', 'FRACTURE BURST']]
+  },
+  'void-stag': {
+    name: 'Void Stag',
+    avatar: '🦌',
+    color: '#34d399',
+    maxHp: 1050,
+    shards: 12,
+    xp: 190,
+    telegraphMs: [2300, 2000, 1700],
+    attackMs: [5000, 5400, 6000],
+    attackPeriodMs: [1450, 1250, 1100],
+    stunMs: 4300,
+    patterns: [['CROSSRIFT VOLLEY', 'RIFT SWEEP'], ['CROSSRIFT VOLLEY', 'RIFT RAIN'], ['RIFT BOLTS', 'FRACTURE BURST']]
+  },
+  'prism-colossus': {
+    name: 'Prism Colossus',
+    avatar: '💎',
+    color: '#f472b6',
+    maxHp: 1400,
+    shards: 16,
+    xp: 240,
+    telegraphMs: [2200, 1900, 1600],
+    attackMs: [5200, 5700, 6200],
+    attackPeriodMs: [1400, 1200, 1000],
+    stunMs: 4200,
+    patterns: [['HALO NOVA', 'RIFT RAIN'], ['LIGHT SPEARS', 'CROSSRIFT VOLLEY'], ['HALO NOVA', 'FRACTURE BURST']]
+  },
+  'ember-drake': {
+    name: 'Ember Drake',
+    avatar: '🐉',
+    color: '#fb923c',
+    maxHp: 1550,
+    shards: 18,
+    xp: 280,
+    telegraphMs: [2100, 1800, 1500],
+    attackMs: [5300, 5800, 6400],
+    attackPeriodMs: [1350, 1150, 950],
+    stunMs: 4100,
+    patterns: [['RIFT SWEEP', 'RIFT BOLTS'], ['FRACTURE BURST', 'RIFT RAIN'], ['CROSSRIFT VOLLEY', 'RIFT SWEEP']]
+  },
+  'clockwork-oracle': {
+    name: 'Clockwork Oracle',
+    avatar: '⏳',
+    color: '#fbbf24',
+    maxHp: 1800,
+    shards: 22,
+    xp: 340,
+    telegraphMs: [2000, 1700, 1400],
+    attackMs: [5400, 6000, 6600],
+    attackPeriodMs: [1300, 1100, 900],
+    stunMs: 4000,
+    patterns: [['SPIRAL COLLAPSE', 'CROSSRIFT VOLLEY'], ['SPIRAL COLLAPSE', 'RIFT RAIN'], ['FRACTURE BURST', 'CROSSRIFT VOLLEY']]
   }
 };
+
+function getValidatedInlineImage(data, allowedTypes, maxBytes) {
+  const match = /^data:(image\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/]+={0,2})$/i.exec(String(data || ''));
+  if (!match) return null;
+  const type = match[1].toLowerCase();
+  const encoded = match[2];
+  if (!allowedTypes.has(type)) return null;
+  const bytes = Buffer.from(encoded, 'base64');
+  if (!bytes.length || bytes.length > maxBytes || bytes.toString('base64') !== encoded) return null;
+  const validSignature = type === 'image/jpeg'
+    ? bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    : type === 'image/png'
+      ? bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+      : type === 'image/gif'
+        ? bytes.length >= 6 && ['GIF87a', 'GIF89a'].includes(bytes.toString('ascii', 0, 6))
+        : bytes.length >= 12 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+  return validSignature ? { type, bytes } : null;
+}
+
+function getPublicProfile(user) {
+  const items = normalizeRecord(user?.items);
+  const profile = normalizeRecord(items.profile);
+  const accent = String(profile.accent || '');
+  const avatar = PROFILE_AVATARS.includes(profile.avatar) || getValidatedInlineImage(profile.avatar, PROFILE_IMAGE_TYPES, PROFILE_AVATAR_MAX_BYTES)
+    ? profile.avatar
+    : '🙂';
+  return {
+    displayName: String(profile.displayName || user?.username || 'Player').slice(0, 24),
+    bio: String(profile.bio || '').slice(0, 120),
+    avatar,
+    accent: PROFILE_ACCENTS.has(accent) ? accent : '#7dd3fc'
+  };
+}
 
 function getRiftProfile(user) {
   const items = normalizeRecord(user?.items);
   const xp = Math.max(0, Math.floor(Number(items.rift_xp) || 0));
   const level = Math.floor(Math.sqrt(xp / 150)) + 1;
   const stats = normalizeRecord(items.rift_stats);
-  const damage = Math.max(0, Math.floor(Number(stats.damage) || 0));
-  const speed = Math.max(0, Math.floor(Number(stats.speed) || 0));
-  const luck = Math.max(0, Math.floor(Number(stats.luck) || 0));
+  const damage = Math.min(99, Math.max(0, Math.floor(Number(stats.damage) || 0)));
+  const speed = Math.min(99, Math.max(0, Math.floor(Number(stats.speed) || 0)));
+  const luck = Math.min(99, Math.max(0, Math.floor(Number(stats.luck) || 0)));
+  const rawBuff = normalizeRecord(items.rift_buff);
+  const buff = Number(rawBuff.endsAt) > Date.now()
+    ? {
+      ...rawBuff,
+      speedMultiplier: Math.min(99, Math.max(1, Number(rawBuff.speedMultiplier) || 1)),
+      luckMultiplier: Math.min(99, Math.max(1, Number(rawBuff.luckMultiplier) || 1)),
+      damageMultiplier: Math.min(99, Math.max(1, Number(rawBuff.damageMultiplier) || 1))
+    }
+    : null;
   return {
     level,
     xp,
@@ -132,15 +249,18 @@ function getRiftProfile(user) {
     shards: Math.max(0, Math.floor(Number(items.rift_shards ?? items.rift_coins) || 0)),
     chests: Math.max(0, Math.floor(Number(items.rift_chest) || 0)),
     potions: normalizeRecord(items.rift_potions),
-    buff: Number(items.rift_buff?.endsAt) > Date.now() ? items.rift_buff : null
+    weapon: Object.hasOwn(RIFT_SHOP_ITEMS, items.rift_weapon) && RIFT_SHOP_ITEMS[items.rift_weapon].type === 'weapon'
+      ? items.rift_weapon
+      : null,
+    buff
   };
 }
 
 function getRiftMovementConfig(user) {
   const profile = getRiftProfile(user);
   return {
-    moveSpeed: 18 + profile.stats.speed * 2.5,
-    speedMultiplier: profile.buff ? Math.max(1, Number(profile.buff.speedMultiplier) || 1) : 1,
+    moveSpeed: Math.min(99, 18 + profile.stats.speed * 2.5),
+    speedMultiplier: profile.buff ? Math.min(99, Math.max(1, Number(profile.buff.speedMultiplier) || 1)) : 1,
     speedBuffEndsAt: Number(profile.buff?.endsAt) || 0
   };
 }
@@ -159,13 +279,14 @@ function getRiftPlayerIdentity(user) {
     username: user?.username || 'Player',
     title,
     model: owner ? 'owner' : admin ? 'admin' : 'player',
-    color: owner ? '#fbbf24' : admin ? '#fb7185' : '#7dd3fc'
+    color: owner ? '#fbbf24' : admin ? '#fb7185' : getPublicProfile(user).accent,
+    profile: getPublicProfile(user)
   };
 }
 
 function getRiftLobbyRoster() {
-  return [...riftLobbyPlayers.values()].map(({ username, title, model, color, x, y }) => ({
-    username, title, model, color, x, y
+  return [...riftLobbyPlayers.values()].map(({ username, title, model, color, profile, x, y }) => ({
+    username, title, model, color, profile, x, y
   }));
 }
 
@@ -175,7 +296,7 @@ function getRiftPartySnapshot(partyId) {
   return {
     id: party.id,
     leader: party.leader,
-    members: party.members.map(key => riftLobbyPlayers.get(key)).filter(Boolean).map(({ username, title, model, color }) => ({ username, title, model, color }))
+    members: party.members.map(key => riftLobbyPlayers.get(key)).filter(Boolean).map(({ username, title, model, color, profile }) => ({ username, title, model, color, profile }))
   };
 }
 
@@ -238,6 +359,8 @@ function getRiftBossSnapshot(battle) {
     battleId: battle.id,
     bossKey: battle.bossKey,
     name: config.name,
+    avatar: config.avatar,
+    color: config.color,
     hp: battle.hp,
     maxHp: battle.maxHp,
     phase: battle.phase,
@@ -249,6 +372,7 @@ function getRiftBossSnapshot(battle) {
       title: player.title,
       model: player.model,
       color: player.color,
+      profile: player.profile,
       x: battle.positions.get(normalizeUsername(player.username))?.x ?? 50,
       y: battle.positions.get(normalizeUsername(player.username))?.y ?? 82,
       health: battle.playerHealth.get(normalizeUsername(player.username)) ?? 0,
@@ -465,9 +589,9 @@ const ROTATING_SHOP_ITEMS = [
   { name: 'Light Essence', cost: 100000, rarity: 'mythic' }
 ];
 const SHOP_ROTATION_INTERVAL_MS = 10 * 60 * 1000;
-const MAX_STACKED_EFFECT_MULTIPLIER = 5;
-const MAX_LUCK_EFFECT_MULTIPLIER = 25;
-const MAX_TOTAL_LUCK_MULTIPLIER = 100;
+const MAX_STACKED_EFFECT_MULTIPLIER = 99;
+const MAX_LUCK_EFFECT_MULTIPLIER = 99;
+const MAX_TOTAL_LUCK_MULTIPLIER = 99;
 const MAX_PROGRESSION_VALUE = Number.MAX_SAFE_INTEGER;
 
 function getNextRiftReleaseAt() {
@@ -495,6 +619,8 @@ const CORE_RARITIES = [
   { key: 'year-8', name: 'Year 8', chance: 6, reward: 1200, color: '#6d597a' },
   { key: 'william-marks', name: 'William marks', chance: 5, reward: 1400, color: '#f97316' },
   { key: 'miharu-sato', name: 'Miharu Sato', chance: 5.5, reward: 1200, color: '#e879f9' },
+  { key: 'liam-evans', name: 'Liam Evans', chance: 5, reward: 1400, color: '#0ea5e9' },
+  { key: 'aidan-wood', name: 'Aidan Wood', chance: 5, reward: 1400, color: '#84cc16' },
   { key: 'mr-fermanski', name: 'Mr Fernanski', chance: 0.15, reward: 7000, isGlobal: true, color: '#f59e0b', glowColor: '#ef4444' },
   { key: 'ellerslie-schoolcast', name: 'Ellerslie Schoolcast', chance: 0.1, reward: 8500, isGlobal: true, color: '#1e3a8a', glowColor: '#38bdf8' },
   { key: 'the-ceo', name: 'The CEO', chance: 0.05, reward: 12000, isGlobal: true, color: '#000000', glowColor: '#f8fafc' },
@@ -519,7 +645,10 @@ const RIFT_SHOP_ITEMS = {
   'rift-mixed': { name: 'Rift Convergence Potion', cost: 2, inventoryKey: 'rift_mixed', speedMultiplier: 1.25, luckMultiplier: 1.35 },
   speed: { name: 'Speed Potion I', cost: 1, inventoryKey: 'speed', speedMultiplier: 1.2, luckMultiplier: 1 },
   luck: { name: 'Luck Potion I', cost: 1, inventoryKey: 'luck', speedMultiplier: 1, luckMultiplier: 1.25 },
-  'luck-ii': { name: 'Luck Potion II', cost: 2, inventoryKey: 'luck-ii', speedMultiplier: 1, luckMultiplier: 1.5 }
+  'luck-ii': { name: 'Luck Potion II', cost: 2, inventoryKey: 'luck-ii', speedMultiplier: 1, luckMultiplier: 1.5 },
+  'rift-blade': { name: 'Riftblade', cost: 5, type: 'weapon', damageMultiplier: 1.5, description: '+50% boss damage' },
+  'prism-edge': { name: 'Prism Edge', cost: 12, type: 'weapon', damageMultiplier: 2, description: '+100% boss damage' },
+  'finnbreaker': { name: 'Finnbreaker', cost: 25, type: 'weapon', damageMultiplier: 3, description: '+200% boss damage' }
 };
 const HALLOWEEN_RARITIES = [
   { key: 'pumpkin-baxter', name: 'Pumpkin Baxter', chance: 0.1, reward: 8500, color: '#fb923c', glowColor: '#fed7aa', halloweenOnly: true, isGlobal: true },
@@ -588,8 +717,8 @@ const POTION_CATALOG = {
   'luck-ii': { name: 'Luck Potion II', cost: 18000, multiplier: 3, duration: 120, effectKey: 'luck', effect: 'luck' },
   'luck-v': { name: 'Luck Potion V', cost: 0, multiplier: 5, duration: 120, effectKey: 'luck', effect: 'luck', craftOnly: true },
   coin: { name: 'Coin Potion', cost: 10000, multiplier: 2, duration: 120, effectKey: 'coin', effect: 'coins' },
-  'coin-ii': { name: 'Coin Potion II', cost: 0, multiplier: 4, maxMultiplier: 9, duration: 120, effectKey: 'coin', effect: 'coins', craftOnly: true },
-  'finn-potion': { name: 'Finn Potion', cost: 0, multiplier: 10, luckMultiplier: 100, duration: 120, effectKey: 'finn-potion', effect: 'coins and luck', craftOnly: true, rewardOnly: true },
+  'coin-ii': { name: 'Coin Potion II', cost: 0, multiplier: 4, maxMultiplier: 99, duration: 120, effectKey: 'coin', effect: 'coins', craftOnly: true },
+  'finn-potion': { name: 'Finn Potion', cost: 0, multiplier: 10, luckMultiplier: 99, duration: 120, effectKey: 'finn-potion', effect: 'coins and luck', craftOnly: true, rewardOnly: true },
   speed: { name: 'Speed Potion I', cost: 3500, multiplier: 2, duration: 90, effectKey: 'speed', effect: 'speed' },
 };
 const activeDiveSessions = new Map();
@@ -761,9 +890,9 @@ function setUserActiveEffect(username, effectType, data) {
   const current = existing[effectType]?.endTime > now ? existing[effectType] : null;
   const remainingMs = current ? current.endTime - now : 0;
   const stackedMultiplier = Math.max(1, Number(current?.multiplier) || 1) * Math.max(1, Number(data.multiplier) || 1);
-  const multiplierCap = effectType === 'luck' || effectType === 'deep-luck'
+  const multiplierCap = Math.min(99, effectType === 'luck' || effectType === 'deep-luck'
     ? MAX_LUCK_EFFECT_MULTIPLIER
-    : Math.max(MAX_STACKED_EFFECT_MULTIPLIER, Number(current?.maxMultiplier) || 0, Number(data.maxMultiplier) || 0);
+    : Math.max(MAX_STACKED_EFFECT_MULTIPLIER, Number(current?.maxMultiplier) || 0, Number(data.maxMultiplier) || 0));
   existing[effectType] = {
     ...data,
     multiplier: Math.min(multiplierCap, stackedMultiplier),
@@ -776,11 +905,11 @@ function setUserActiveEffect(username, effectType, data) {
 
 function getActiveEffectMultiplier(username, effectType) {
   const effect = getUserActiveEffects(username)[effectType];
-  return effect && Date.now() < effect.endTime ? Math.max(1, Number(effect.multiplier) || 1) : 1;
+  return effect && Date.now() < effect.endTime ? Math.min(99, Math.max(1, Number(effect.multiplier) || 1)) : 1;
 }
 
 function getLuckMultiplier(username, dimension = null) {
-  if (getActiveEffectMultiplier(username, 'finn-luck') > 1) return 100;
+  if (getActiveEffectMultiplier(username, 'finn-luck') > 1) return 99;
   const activeEvent = getActiveGameEvent();
   const eventLuckMultiplier = activeEvent?.luckStartsAt && Date.now() < activeEvent.luckStartsAt
     ? 1
@@ -881,7 +1010,7 @@ async function findUser(username) {
     const user = result.rows[0];
     const inventory = normalizeInventory(user.inventory);
     const potions = normalizeRecord(user.potions, { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 });
-    const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0 });
+    const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 });
     const titles = getUnlockedTitles({ ...user, inventory });
     return {
       username: user.username,
@@ -916,7 +1045,7 @@ async function findUser(username) {
     inventory: normalizeInventory(stored.inventory),
     achievements: normalizeList(stored.achievements),
     potions: normalizeRecord(stored.potions, { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 }),
-    items: normalizeRecord(stored.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0 }),
+    items: normalizeRecord(stored.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 }),
     titles: getUnlockedTitles(stored),
     redeemed_codes: normalizeList(stored.redeemed_codes),
     is_admin: isAdministratorUser(stored),
@@ -947,7 +1076,7 @@ async function saveUser(user) {
         JSON.stringify(user.inventory),
         JSON.stringify(user.achievements),
         JSON.stringify(user.potions || { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 }),
-        JSON.stringify(user.items || { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0 }),
+        JSON.stringify(user.items || { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 }),
         JSON.stringify(user.titles || []),
         JSON.stringify(user.redeemed_codes || []),
         user.active_title || null,
@@ -1066,7 +1195,7 @@ async function ensureDatabase() {
       achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
       is_admin BOOLEAN NOT NULL DEFAULT false,
       potions JSONB NOT NULL DEFAULT '{"luck":0,"luck-ii":0,"speed":0}'::jsonb,
-      items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0}'::jsonb,
+      items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0,"x_ticket":0}'::jsonb,
       titles JSONB NOT NULL DEFAULT '[]'::jsonb,
       redeemed_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
       active_title TEXT,
@@ -1095,6 +1224,7 @@ async function ensureDatabase() {
       reply_to_username TEXT,
       reply_to_message TEXT,
       attachment_data TEXT,
+      profile_data TEXT,
       is_admin_chat BOOLEAN NOT NULL DEFAULT false
     )
   `);
@@ -1155,7 +1285,7 @@ async function ensureDatabase() {
       ADD COLUMN IF NOT EXISTS achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false,
       ADD COLUMN IF NOT EXISTS potions JSONB NOT NULL DEFAULT '{"luck":0,"luck-ii":0,"speed":0}'::jsonb,
-      ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0}'::jsonb,
+      ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0,"x_ticket":0}'::jsonb,
       ADD COLUMN IF NOT EXISTS titles JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS redeemed_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS active_title TEXT,
@@ -1185,6 +1315,7 @@ async function ensureDatabase() {
       ADD COLUMN IF NOT EXISTS reply_to_username TEXT,
       ADD COLUMN IF NOT EXISTS reply_to_message TEXT,
       ADD COLUMN IF NOT EXISTS attachment_data TEXT,
+      ADD COLUMN IF NOT EXISTS profile_data TEXT,
       ADD COLUMN IF NOT EXISTS is_admin_chat BOOLEAN NOT NULL DEFAULT false
   `);
   await executeQuery('CREATE INDEX IF NOT EXISTS chat_messages_created_at_idx ON chat_messages (created_at DESC)');
@@ -1199,6 +1330,24 @@ const GAME_EVENTS = {
       durationSeconds: 300,
       rewardSummary: '2.5× coins · +400 coins per roll',
       description: 'Confetti celebration, 2.5× coins, and +400 coins per roll while active'
+    },
+    'festive-time': {
+      title: 'Festive Time',
+      coinMultiplier: 25,
+      luckMultiplier: 25,
+      durationSeconds: 300,
+      panelOnly: true,
+      rewardSummary: '25× luck · 25× coins',
+      description: 'A festive snowfall and presents bring 25× luck and 25× coins while active'
+    },
+    'year-8-graduation': {
+      title: 'Year 8 Graduation',
+      coinMultiplier: 1,
+      luckMultiplier: 1,
+      durationSeconds: 30,
+      panelOnly: true,
+      rewardSummary: 'The X Ticket for every player · 30-second farewell celebration',
+      description: 'Fireworks and a farewell message celebrate the Year 8s'
     },
     blackhole: {
       title: 'Blackhole',
@@ -1270,6 +1419,37 @@ const GAME_EVENTS = {
 
 let activeGameEvent = null;
 let activeGameEventTimeout = null;
+const YEAR_8_EVENT_UNLOCK_AT = Date.parse('2026-12-09T11:00:00.000Z');
+
+function isYear8EventUnlocked(now = Date.now()) {
+  return now >= YEAR_8_EVENT_UNLOCK_AT;
+}
+
+async function awardXTicketToAllPlayers() {
+  if (pool) {
+    await executeQuery(`
+      UPDATE users
+      SET items = jsonb_set(
+        CASE WHEN jsonb_typeof(items) = 'object' THEN items ELSE '{}'::jsonb END,
+        '{x_ticket}',
+        to_jsonb(
+          CASE WHEN COALESCE(items->>'x_ticket', '') ~ '^[0-9]+$'
+            THEN (items->>'x_ticket')::BIGINT
+            ELSE 0
+          END + 1
+        ),
+        true
+      )
+    `);
+  } else {
+    for (const storedUser of Object.values(inMemoryStore.users)) {
+      const items = normalizeRecord(storedUser.items);
+      items.x_ticket = (Number(items.x_ticket) || 0) + 1;
+      storedUser.items = items;
+    }
+  }
+  io.emit('year-8-ticket-awarded');
+}
 let adminHeadline = { active: false, text: '', label: 'NOTICE', detail: '', color: '#eff6ff', speed: 18 };
 
 function normalizeAdminHeadline(value) {
@@ -1444,7 +1624,9 @@ function startGameEvent(eventName, initiatedBy, durationOverrideSeconds = null, 
   const config = GAME_EVENTS[eventName];
   if (!config) return null;
   endActiveGameEvent();
-  const durationSeconds = source === 'panel'
+  const durationSeconds = eventName === 'year-8-graduation'
+    ? 30
+    : source === 'panel'
     ? null
     : Number.isFinite(Number(durationOverrideSeconds)) && Number(durationOverrideSeconds) > 0
       ? Math.min(1800, Math.floor(Number(durationOverrideSeconds)))
@@ -1459,9 +1641,9 @@ function startGameEvent(eventName, initiatedBy, durationOverrideSeconds = null, 
     luckStartsAt: config.luckMultiplier
       ? startedAt + (Number(config.luckStartsAfterSeconds) || 0) * 1000
       : null,
-    coinMultiplier: config.coinMultiplier,
+    coinMultiplier: Math.min(99, Number(config.coinMultiplier) || 1),
     bonusCoins: config.bonusCoins,
-    luckMultiplier: config.luckMultiplier || 1,
+    luckMultiplier: Math.min(99, Number(config.luckMultiplier) || 1),
     rewardSummary: config.rewardSummary,
     description: config.description,
     startedAt: new Date(startedAt).toISOString(),
@@ -1486,7 +1668,7 @@ let connectedUsers = 0;
 async function getRecentChatMessages(limit = 60, globalOnly = null) {
   if (pool) {
     const result = await executeQuery(
-      `SELECT id, username, message, created_at, title, title_color, system, is_global, is_announcement, reply_to_username, reply_to_message, attachment_data
+      `SELECT id, username, message, created_at, title, title_color, system, is_global, is_announcement, reply_to_username, reply_to_message, attachment_data, profile_data
        FROM chat_messages WHERE is_admin_chat = false${globalOnly === null ? '' : ' AND is_global = $1'}
        ORDER BY created_at DESC LIMIT $${globalOnly === null ? 1 : 2}`,
       globalOnly === null ? [limit] : [globalOnly, limit]
@@ -1502,6 +1684,7 @@ async function getRecentChatMessages(limit = 60, globalOnly = null) {
       isGlobalDrop: row.is_global || false,
       isAnnouncement: row.is_announcement || false,
       attachment: row.attachment_data ? JSON.parse(row.attachment_data) : null,
+      profile: row.profile_data ? JSON.parse(row.profile_data) : null,
       replyTo: row.reply_to_username && row.reply_to_message
         ? { username: row.reply_to_username, message: row.reply_to_message }
         : null
@@ -1556,16 +1739,31 @@ function normalizeChatReply(replyTo) {
 
 function validateChatAttachment(attachment, canAttach) {
   if (attachment == null) return { attachment: null };
-  if (!canAttach) return { error: 'Attachments are only available to administrators.' };
-  const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'text/plain']);
+  const allowedTypes = canAttach
+    ? new Set([...CHAT_IMAGE_TYPES, 'application/pdf', 'text/plain'])
+    : CHAT_IMAGE_TYPES;
   const type = String(attachment?.type || '').toLowerCase();
   const data = String(attachment?.data || '');
   if (!allowedTypes.has(type) || !data.startsWith(`data:${type};base64,`)) {
-    return { error: 'Choose a supported image, PDF, or text file.' };
+    return { error: canAttach ? 'Choose a supported image, PDF, or text file.' : 'Players may attach images only.' };
   }
   const encoded = data.slice(data.indexOf(',') + 1);
-  if (!encoded || encoded.length > 700000 || !/^[a-z0-9+/]+={0,2}$/i.test(encoded)) {
+  if (!encoded || !/^[a-z0-9+/]+={0,2}$/i.test(encoded)) {
     return { error: 'Attachments must be smaller than 480 KB.' };
+  }
+  if (type.startsWith('image/')) {
+    if (!getValidatedInlineImage(data, CHAT_IMAGE_TYPES, CHAT_ATTACHMENT_MAX_BYTES)) {
+      return { error: 'Choose a valid image smaller than 480 KB.' };
+    }
+  } else {
+    const bytes = Buffer.from(encoded, 'base64');
+    const validDocument = bytes.length > 0
+      && bytes.length <= CHAT_ATTACHMENT_MAX_BYTES
+      && bytes.toString('base64') === encoded
+      && (type === 'application/pdf'
+        ? bytes.subarray(0, 5).toString('ascii') === '%PDF-'
+        : !bytes.includes(0));
+    if (!validDocument) return { error: 'Attachments must be smaller than 480 KB and match their file type.' };
   }
   return {
     attachment: {
@@ -1602,6 +1800,7 @@ function warnForProfanity(username) {
 }
 
 async function saveChatMessage(username, message, title = null, titleColor = '#7dd3fc', system = false, isGlobalDrop = false, isAnnouncement = false, replyTo = null, attachment = null, isAdminChat = false) {
+  const sender = !system && username ? await findUser(username) : null;
   const record = {
     id: null,
     username: username || 'Guest',
@@ -1613,14 +1812,15 @@ async function saveChatMessage(username, message, title = null, titleColor = '#7
     isGlobalDrop,
     isAnnouncement,
     replyTo: normalizeChatReply(replyTo),
+    profile: sender ? getPublicProfile(sender) : null,
     attachment,
     isAdminChat
   };
 
   if (pool) {
     const result = await executeQuery(
-      'INSERT INTO chat_messages (username, message, title, title_color, system, is_global, is_announcement, reply_to_username, reply_to_message, attachment_data, is_admin_chat) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id',
-      [record.username, record.message, title, titleColor, system, isGlobalDrop, isAnnouncement, record.replyTo?.username || null, record.replyTo?.message || null, attachment ? JSON.stringify(attachment) : null, isAdminChat]
+      'INSERT INTO chat_messages (username, message, title, title_color, system, is_global, is_announcement, reply_to_username, reply_to_message, attachment_data, profile_data, is_admin_chat) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id',
+      [record.username, record.message, title, titleColor, system, isGlobalDrop, isAnnouncement, record.replyTo?.username || null, record.replyTo?.message || null, attachment ? JSON.stringify(attachment) : null, record.profile ? JSON.stringify(record.profile) : null, isAdminChat]
     );
     record.id = result.rows[0].id;
   } else {
@@ -1684,7 +1884,26 @@ function prepareInboxGiftTransfers(sender, recipient, giftType, giftKey, amount)
     };
   }
 
+  if (giftType === 'rarity' && getGiftableRarity(giftKey)) {
+    const senderInventory = normalizeInventory(sender.inventory);
+    const recipientInventory = normalizeInventory(recipient.inventory);
+    const senderCount = Number(senderInventory.rarities[giftKey]) || 0;
+    const recipientCount = Number(recipientInventory.rarities[giftKey]) || 0;
+    if (senderCount < amount) return { error: 'You do not have enough of that rarity to send.' };
+    if (recipientCount + amount > 999) return { error: 'The recipient cannot hold any more of that rarity.' };
+    senderInventory.rarities[giftKey] = senderCount - amount;
+    return {
+      senderUpdates: { inventory: JSON.stringify(senderInventory) },
+      recipientUpdates: {}
+    };
+  }
+
   return { error: 'Choose a valid gift type and item.' };
+}
+
+function getGiftableRarity(giftKey) {
+  return [...CORE_RARITIES, ...DIVE_OPTIONS, ...HALLOWEEN_RARITIES]
+    .find(option => option.key === giftKey && !option.isItem) || null;
 }
 
 function prepareInboxGiftClaim(recipient, giftType, giftKey, amount) {
@@ -1708,7 +1927,7 @@ function prepareInboxGiftClaim(recipient, giftType, giftKey, amount) {
     return { updates: { potions: JSON.stringify(potions) } };
   }
   if (giftType === 'rarity') {
-    const rarity = [...CORE_RARITIES, ...DIVE_OPTIONS].find(option => option.key === giftKey && !option.isItem && !option.halloweenOnly);
+    const rarity = getGiftableRarity(giftKey);
     if (!rarity) return { error: 'That rarity can no longer be claimed.' };
     const inventory = normalizeInventory(recipient.inventory);
     const count = Number(inventory.rarities[giftKey]) || 0;
@@ -1910,7 +2129,7 @@ app.get('/health', (req, res) => {
 function sanitizeUser(user) {
   const inventory = normalizeInventory(user.inventory);
   const potions = normalizeRecord(user.potions, { luck: 0, speed: 0 });
-  const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0 });
+  const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 });
   const titles = getUnlockedTitles(user);
   
   return {
@@ -1925,6 +2144,7 @@ function sanitizeUser(user) {
     items: items,
     titles: titles,
     active_title: titles.includes(user.active_title) ? user.active_title : null,
+    profile: getPublicProfile(user),
     active_effects: user.username ? getUserActiveEffects(user.username) : {},
     portal_unlocked: user.portal_unlocked || false,
     sea_realm_unlocked: user.sea_realm_unlocked || false,
@@ -2000,7 +2220,7 @@ app.post('/api/register', async (req, res) => {
     inventory: { rarities: {} },
     achievements: [],
     potions: { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 },
-    items: { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0 },
+    items: { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 },
     titles: normalized.toLowerCase() === 'mr_fernanski' || normalized === 'testadmin' ? ['owner'] : [],
     portal_unlocked: false,
     sea_realm_unlocked: false,
@@ -2148,6 +2368,36 @@ app.get('/api/profile', async (req, res) => {
   });
 });
 
+app.post('/api/profile/customize', async (req, res) => {
+  if (!req.session?.username) return res.status(401).json({ success: false, error: 'Unauthorized.' });
+  const displayName = String(req.body?.displayName || '').trim().slice(0, 24);
+  const bio = String(req.body?.bio || '').trim().slice(0, 120);
+  const avatar = String(req.body?.avatar || '');
+  const accent = String(req.body?.accent || '');
+  if (displayName.length < 2) {
+    return res.status(400).json({ success: false, error: 'Display name must contain at least 2 characters.' });
+  }
+  if ((!PROFILE_AVATARS.includes(avatar) && !getValidatedInlineImage(avatar, PROFILE_IMAGE_TYPES, PROFILE_AVATAR_MAX_BYTES)) || !PROFILE_ACCENTS.has(accent)) {
+    return res.status(400).json({ success: false, error: 'Choose an available profile avatar and color.' });
+  }
+  try {
+    const user = await findUser(req.session.username);
+    if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
+    const items = normalizeRecord(user.items);
+    items.profile = { displayName, bio, avatar, accent };
+    await updateUser(user.username, { items: JSON.stringify(items) });
+    const updated = await findUser(user.username);
+    if (riftLobbyPlayers.has(normalizeUsername(user.username))) {
+      Object.assign(riftLobbyPlayers.get(normalizeUsername(user.username)), getRiftPlayerIdentity(updated));
+      broadcastRiftLobby();
+    }
+    res.json({ success: true, user: sanitizeUser(updated) });
+  } catch (error) {
+    console.error('Profile customization error:', error.message || error);
+    res.status(503).json({ success: false, error: 'Unable to save profile changes.' });
+  }
+});
+
 app.post('/api/spin', async (req, res) => {
   if (!req.session || !req.session.username) {
     return res.status(401).json({ success: false, error: 'Unauthorized.' });
@@ -2194,10 +2444,10 @@ app.post('/api/spin', async (req, res) => {
   result.serialNumber = await assignHalloweenSerial(result.key, inventory);
 
   const event = getActiveGameEvent();
-  const multiplier = computeSpinMultiplier() * (event?.coinMultiplier || 1);
+  const multiplier = Math.min(99, computeSpinMultiplier() * (event?.coinMultiplier || 1) * getActiveEffectMultiplier(req.session.username, 'coin'));
   const rawReward = result.reward;
   const eventBonus = event?.bonusCoins || 0;
-  const finalReward = Math.round((Math.round(rawReward * multiplier) + eventBonus) * getActiveEffectMultiplier(req.session.username, 'coin'));
+  const finalReward = Math.round(Math.round(rawReward * multiplier) + eventBonus);
 
   const newSpins = addProgressionValue(user.spins, 1);
   const newCoins = addProgressionValue(user.coins, finalReward);
@@ -2496,7 +2746,7 @@ app.post('/api/use-potion', async (req, res) => {
       });
       setUserActiveEffect(req.session.username, 'finn-luck', {
         multiplier: 100,
-        maxMultiplier: 100,
+        maxMultiplier: 99,
         endTime: potionEndTime
       });
     } else {
@@ -2672,6 +2922,7 @@ app.post('/api/rift/stats/allocate', async (req, res) => {
     if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
     const profile = getRiftProfile(user);
     if (profile.availablePoints < amount) return res.status(400).json({ success: false, error: 'Not enough Rift stat points.' });
+    if (profile.stats[stat] + amount > 99) return res.status(400).json({ success: false, error: 'Rift stats are capped at 99.' });
     const items = normalizeRecord(user.items);
     const stats = normalizeRecord(items.rift_stats);
     stats[stat] = (Number(stats[stat]) || 0) + amount;
@@ -2701,11 +2952,15 @@ app.post('/api/rift/shop/buy', async (req, res) => {
     const shards = Math.max(0, Math.floor(Number(items.rift_shards ?? items.rift_coins) || 0));
     if (shards < item.cost) return res.status(400).json({ success: false, error: 'Not enough Rift Shards.' });
     const potions = normalizeRecord(items.rift_potions);
-    if ((Number(potions[item.inventoryKey]) || 0) >= 99) return res.status(400).json({ success: false, error: 'Potion stack limit reached.' });
     items.rift_shards = shards - item.cost;
     delete items.rift_coins;
-    potions[item.inventoryKey] = (Number(potions[item.inventoryKey]) || 0) + 1;
-    items.rift_potions = potions;
+    if (item.type === 'weapon') {
+      items.rift_weapon = itemKey;
+    } else {
+      if ((Number(potions[item.inventoryKey]) || 0) >= 99) return res.status(400).json({ success: false, error: 'Potion stack limit reached.' });
+      potions[item.inventoryKey] = (Number(potions[item.inventoryKey]) || 0) + 1;
+      items.rift_potions = potions;
+    }
     await updateUser(user.username, { items: JSON.stringify(items) });
     const updated = await findUser(user.username);
     res.json({ success: true, profile: getRiftProfile(updated), user: sanitizeUser(updated), item: item.name });
@@ -2733,7 +2988,7 @@ app.post('/api/rift/convert', async (req, res) => {
     const currentShards = Math.max(0, Math.floor(Number(items.rift_shards ?? items.rift_coins) || 0));
     if (currentShards < amount) return res.status(400).json({ success: false, error: 'You do not have enough Rift Shards.' });
     const currentCoins = Math.max(0, Math.floor(Number(user.coins) || 0));
-    const coinsToAdd = amount * 1_000_000;
+    const coinsToAdd = amount * 100_000_000;
     if (!Number.isSafeInteger(coinsToAdd) || !Number.isSafeInteger(currentCoins + coinsToAdd) || currentCoins + coinsToAdd > MAX_PROGRESSION_VALUE) {
       return res.status(400).json({ success: false, error: 'Your coin balance would exceed the account limit.' });
     }
@@ -2797,8 +3052,8 @@ app.post('/api/rift/chest/open', async (req, res) => {
     items.rift_chest -= 1;
     const profile = getRiftProfile(user);
     const buff = normalizeRecord(items.rift_buff);
-    const luckMultiplier = Number(buff.endsAt) > Date.now() ? Math.max(1, Number(buff.luckMultiplier) || 1) : 1;
-    const luckBonus = Math.min(5, profile.stats.luck * 0.1 + (luckMultiplier - 1) * 0.5);
+    const luckMultiplier = Number(buff.endsAt) > Date.now() ? Math.min(99, Math.max(1, Number(buff.luckMultiplier) || 1)) : 1;
+    const luckBonus = Math.min(99, profile.stats.luck * 0.1 + (luckMultiplier - 1) * 0.5);
     const roll = Math.random() * 100 / (1 + luckBonus * 0.04);
     let reward;
     if (roll < 0.005) {
@@ -2812,7 +3067,7 @@ app.post('/api/rift/chest/open', async (req, res) => {
       reward = { type: 'rarity', key: 'lord-finn', name: 'Lord Finn', color: '#ff5fd2' };
       await updateUser(user.username, { items: JSON.stringify(items), inventory: JSON.stringify(inventory) });
     } else if (roll < 35) {
-      const potionKeys = [...new Set(Object.values(RIFT_SHOP_ITEMS).map(item => item.inventoryKey))];
+      const potionKeys = [...new Set(Object.values(RIFT_SHOP_ITEMS).filter(item => item.type !== 'weapon').map(item => item.inventoryKey))];
       const key = potionKeys[Math.floor(Math.random() * potionKeys.length)];
       const potions = normalizeRecord(items.rift_potions);
       potions[key] = (Number(potions[key]) || 0) + 1;
@@ -2989,7 +3244,8 @@ app.post('/api/sea/dive/collect', async (req, res) => {
   }
   result.serialNumber = await assignHalloweenSerial(result.key, inventory);
   const event = getActiveGameEvent();
-  const reward = Math.round((Math.round((Number(result.reward) || 0) * (event?.coinMultiplier || 1)) + (event?.bonusCoins || 0)) * getActiveEffectMultiplier(username, 'coin'));
+  const coinMultiplier = Math.min(99, (event?.coinMultiplier || 1) * getActiveEffectMultiplier(username, 'coin'));
+  const reward = Math.round(Math.round((Number(result.reward) || 0) * coinMultiplier) + (event?.bonusCoins || 0));
   const coins = addProgressionValue(user.coins, reward);
   result.reward = reward;
   const titles = getUnlockedTitles({ ...user, inventory, items, coins });
@@ -3504,8 +3760,11 @@ app.post('/api/mini-admin/event', async (req, res) => {
     }
     const eventName = String(req.body?.eventName || '');
     const action = req.body?.action === 'stop' ? 'stop' : 'start';
-    if (!['starlight-surge', 'meteor-shower', 'abyssal-resonance', 'prismfall', 'gravity-well', 'confetti-party'].includes(eventName)) {
+    if (!['starlight-surge', 'meteor-shower', 'abyssal-resonance', 'prismfall', 'gravity-well', 'confetti-party', 'festive-time', 'year-8-graduation'].includes(eventName)) {
       return res.status(400).json({ success: false, error: 'This event is not available in the Admin Panel.' });
+    }
+    if (eventName === 'year-8-graduation' && !user.is_admin && !isYear8EventUnlocked()) {
+      return res.status(423).json({ success: false, error: 'Year 8 Graduation unlocks for Admins on 10 December 2026.' });
     }
     if (gameShutdown) return res.status(503).json({ success: false, error: 'Events are unavailable during shutdown.' });
     if (action === 'stop') {
@@ -3516,6 +3775,7 @@ app.post('/api/mini-admin/event', async (req, res) => {
       await recordAdminAudit(user.username, 'Ended game event', eventName);
       return res.json({ success: true, stopped: true });
     }
+    if (eventName === 'year-8-graduation') await awardXTicketToAllPlayers();
     const event = startGameEvent(eventName, user.username);
     await recordAdminAudit(user.username, 'Started game event', eventName);
     res.json({ success: true, event: { title: event.title } });
@@ -3863,8 +4123,8 @@ app.post('/api/inbox', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Choose another player as the recipient.' });
   }
   if (!message && !giftType) return res.status(400).json({ success: false, error: 'Write a message or include a gift.' });
-  if (giftType && !['coins', 'item', 'potion'].includes(giftType)) {
-    return res.status(400).json({ success: false, error: 'Choose coins, an item, or a potion as the gift.' });
+  if (giftType && !['coins', 'item', 'potion', 'rarity'].includes(giftType)) {
+    return res.status(400).json({ success: false, error: 'Choose coins, an item, a potion, or a rarity as the gift.' });
   }
   const maxGiftAmount = giftType === 'coins' ? MAX_PROGRESSION_VALUE : 99;
   if (giftType && (!Number.isSafeInteger(giftAmount) || giftAmount < 1 || giftAmount > maxGiftAmount)) {
@@ -3875,6 +4135,9 @@ app.post('/api/inbox', async (req, res) => {
   }
   if (giftType === 'potion' && !POTION_CATALOG[giftKey]) {
     return res.status(400).json({ success: false, error: 'Choose a valid potion gift.' });
+  }
+  if (giftType === 'rarity' && !getGiftableRarity(giftKey)) {
+    return res.status(400).json({ success: false, error: 'Choose a valid rarity gift.' });
   }
 
   try {
@@ -4241,7 +4504,7 @@ io.on('connection', async (socket) => {
     const elapsed = Math.max(0, Math.min(1000, now - player.lastMoveAt));
     const moved = Math.hypot(nextX - player.x, nextY - player.y);
     const speedMultiplier = player.speedBuffEndsAt > now ? (player.speedMultiplier || 1) : 1;
-    const maxSpeed = (player.moveSpeed || 18) * speedMultiplier;
+    const maxSpeed = Math.min(99, (player.moveSpeed || 18) * Math.min(99, speedMultiplier));
     if (moved > 1.5 + elapsed * maxSpeed * 1.15 / 1000) {
       socket.emit('rift-position-correction', { x: player.x, y: player.y });
       return;
@@ -4438,8 +4701,10 @@ io.on('connection', async (socket) => {
     const profile = getRiftProfile(user);
     const items = normalizeRecord(user?.items);
     const buff = normalizeRecord(items.rift_buff);
-    const damageMultiplier = Number(buff.endsAt) > Date.now() ? Math.max(1, Number(buff.damageMultiplier) || 1) : 1;
-    const damage = Math.round((55 + profile.stats.damage * 12) * damageMultiplier);
+    const damageMultiplier = Number(buff.endsAt) > Date.now() ? Math.min(99, Math.max(1, Number(buff.damageMultiplier) || 1)) : 1;
+    const weapon = RIFT_SHOP_ITEMS[items.rift_weapon];
+    const weaponMultiplier = weapon?.type === 'weapon' ? weapon.damageMultiplier : 1;
+    const damage = Math.round((55 + profile.stats.damage * 12) * Math.min(99, damageMultiplier * (Number(weaponMultiplier) || 1)));
     battle.hp = Math.max(0, battle.hp - damage);
     battle.stunHits += 1;
     if (battle.hp <= 0) {
@@ -4644,6 +4909,10 @@ io.on('connection', async (socket) => {
         respond({ success: false, error: 'This event is only available to the owner.' });
         return;
       }
+      if (eventName === 'year-8-graduation' && !socket.data.isAdmin && !isYear8EventUnlocked()) {
+        respond({ success: false, error: 'Year 8 Graduation unlocks for Admins on 10 December 2026.' });
+        return;
+      }
       if (action === 'stop') {
         if (!stopGameEvent(eventName)) {
           respond({ success: false, error: 'That event is not active.' });
@@ -4652,6 +4921,7 @@ io.on('connection', async (socket) => {
         respond({ success: true, stopped: true });
         return;
       }
+      if (eventName === 'year-8-graduation') await awardXTicketToAllPlayers();
       const event = startGameEvent(eventName, socket.request?.session?.username || 'Admin');
       respond({ success: true, event: { title: event.title, durationSeconds: event.durationSeconds } });
     } catch (error) {
