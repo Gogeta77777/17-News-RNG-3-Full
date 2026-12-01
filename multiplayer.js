@@ -160,7 +160,7 @@ async function loadChatFallback() {
   if (!container) return;
   container.innerHTML = '';
   response.messages.filter(message => !message.isGlobalDrop).forEach((message) => {
-    addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', message.isGlobalDrop || false, false, message.isAnnouncement || false, message.replyTo || null, message.id, message.attachment || null);
+    addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', message.isGlobalDrop || false, false, message.isAnnouncement || false, message.replyTo || null, message.id, message.attachment || null, null, message.profile || null);
   });
 }
 
@@ -172,7 +172,7 @@ async function loadGlobalChatFallback() {
   if (container) {
     container.innerHTML = '';
     response.messages.forEach(message => {
-      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, false, message.isAnnouncement || false, null, message.id);
+      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, false, message.isAnnouncement || false, null, message.id, null, null, message.profile || null);
     });
   }
   window.renderGlobalRarityCounts?.(response.rarities || []);
@@ -266,7 +266,8 @@ function updateAdminChatVisibility() {
   const user = window.getCurrentGameUser?.();
   const allowed = Boolean(user?.is_admin || user?.titles?.includes('admin') || user?.titles?.includes('owner'));
   document.querySelector('[data-chat-view="admin"]')?.classList.toggle('hidden', !allowed);
-  document.querySelectorAll('.chat-attach-btn').forEach(button => button.classList.toggle('hidden', !allowed));
+  document.querySelector('[data-chat-attachment-trigger="chat-attachment"]')?.classList.remove('hidden');
+  document.querySelector('[data-chat-attachment-trigger="admin-chat-attachment"]')?.classList.toggle('hidden', !allowed);
   if (!allowed && getCurrentChatView() === 'admin') setChatView('players');
 }
 
@@ -321,7 +322,7 @@ function initMultiplayer() {
     if (!container) return;
     container.innerHTML = '';
     messages.filter(message => !message.isGlobalDrop).forEach((message) => {
-      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', message.isGlobalDrop || false, false, message.isAnnouncement || false, message.replyTo || null, message.id, message.attachment || null);
+      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', message.isGlobalDrop || false, false, message.isAnnouncement || false, message.replyTo || null, message.id, message.attachment || null, null, message.profile || null);
     });
   });
 
@@ -330,25 +331,25 @@ function initMultiplayer() {
     if (!container) return;
     container.innerHTML = '';
     messages.forEach(message => {
-      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, false, message.isAnnouncement || false, null, message.id, message.attachment || null);
+      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, false, message.isAnnouncement || false, null, message.id, message.attachment || null, null, message.profile || null);
     });
   });
 
   socket.on('chat-message', (message) => {
     if (message.isGlobalDrop) {
       if (!isChatViewOpen('globals')) bumpChatUnread('globals');
-      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, true, message.isAnnouncement || false, null, message.id, message.attachment || null);
+      addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, true, message.isAnnouncement || false, null, message.id, message.attachment || null, null, message.profile || null);
       refreshGlobalRarityCounts();
       return;
     }
     if (!isChatViewOpen('players')) bumpChatUnread('players');
-    addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', message.isGlobalDrop || false, message.isGlobalDrop || false, message.isAnnouncement || false, message.replyTo || null, message.id, message.attachment || null);
+    addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', message.isGlobalDrop || false, message.isGlobalDrop || false, message.isAnnouncement || false, message.replyTo || null, message.id, message.attachment || null, null, message.profile || null);
   });
 
   socket.on('global-chat-message', message => {
     if (!message) return;
     if (!isChatViewOpen('globals')) bumpChatUnread('globals');
-    addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, true, message.isAnnouncement || false, null, message.id, message.attachment || null);
+    addChatMessage(message.username || 'Guest', message.message, message.timestamp, message.system, message.title || null, message.titleColor || '#7dd3fc', true, true, message.isAnnouncement || false, null, message.id, message.attachment || null, null, message.profile || null);
     refreshGlobalRarityCounts();
   });
 
@@ -400,6 +401,11 @@ function initMultiplayer() {
 
   socket.on('finn-hourly-event', event => window.showFinnHourlyEvent?.(event));
   socket.on('finn-hourly-reward', reward => window.showFinnHourlyReward?.(reward));
+  socket.on('year-8-ticket-awarded', () => {
+    Promise.resolve(window.refreshCurrentGameUser?.()).catch(error => {
+      console.error('Year 8 ticket inventory refresh failed:', error);
+    });
+  });
 
   socket.on('blackhole-reward', reward => {
     window.updateGameUser?.(reward?.user);
@@ -561,7 +567,7 @@ function updatePlayerActivity(activity) {
 
 function appendAdminChatMessage(message) {
   if (!message) return;
-  addChatMessage(message.username || 'Guest', message.message || '', message.timestamp, false, message.title || null, message.titleColor || '#7dd3fc', false, false, false, null, message.id, message.attachment || null, 'admin-chat-messages');
+  addChatMessage(message.username || 'Guest', message.message || '', message.timestamp, false, message.title || null, message.titleColor || '#7dd3fc', false, false, false, null, message.id, message.attachment || null, 'admin-chat-messages', message.profile || null);
 }
 
 function clearChatAttachment(inputId) {
@@ -575,9 +581,12 @@ function readChatAttachment(inputId) {
   const input = document.getElementById(inputId);
   const file = input?.files?.[0];
   if (!file) return Promise.resolve(null);
-  const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'text/plain']);
+  const isAdminChat = inputId === 'admin-chat-attachment';
+  const allowedTypes = isAdminChat
+    ? new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf', 'text/plain'])
+    : new Set(['image/jpeg', 'image/png', 'image/gif', 'image/webp']);
   if (!allowedTypes.has(file.type)) {
-    showPopup('Choose an image, PDF, or text file.', 'error');
+    showPopup(isAdminChat ? 'Choose an image, PDF, or text file.' : 'Choose a JPG, PNG, GIF, or WebP picture.', 'error');
     return Promise.resolve(false);
   }
   if (file.size > 480 * 1024) {
@@ -635,7 +644,7 @@ function sendChatToServer(message, attachment = null) {
         } else {
           const sentMessage = response.message;
           if (sentMessage) {
-            addChatMessage(sentMessage.username || 'Guest', sentMessage.message, sentMessage.timestamp, sentMessage.system, sentMessage.title || null, sentMessage.titleColor || '#7dd3fc', false, false, sentMessage.isAnnouncement || false, sentMessage.replyTo || null, sentMessage.id, sentMessage.attachment || null);
+            addChatMessage(sentMessage.username || 'Guest', sentMessage.message, sentMessage.timestamp, sentMessage.system, sentMessage.title || null, sentMessage.titleColor || '#7dd3fc', false, false, sentMessage.isAnnouncement || false, sentMessage.replyTo || null, sentMessage.id, sentMessage.attachment || null, null, sentMessage.profile || null);
           }
           clearChatReplyTarget();
         }
