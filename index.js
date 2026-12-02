@@ -94,7 +94,6 @@ const PROFILE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const CHAT_IMAGE_TYPES = new Set([...PROFILE_IMAGE_TYPES, 'image/gif']);
 const PROFILE_AVATAR_MAX_BYTES = 24 * 1024;
 const CHAT_ATTACHMENT_MAX_BYTES = 480 * 1024;
-const PROFILE_ACCENTS = new Set(['#7dd3fc', '#f472b6', '#a78bfa', '#4ade80', '#fbbf24', '#fb7185', '#34d399', '#f8fafc']);
 
 const RIFT_BOSSES = {
   'corrupted-lord-finn-full-power': {
@@ -134,7 +133,7 @@ const RIFT_BOSSES = {
     attackMs: [5000, 5400, 5900],
     attackPeriodMs: [1500, 1350, 1200],
     stunMs: 4400,
-    patterns: [['RIFT BOLTS', 'RIFT SWEEP'], ['RIFT BOLTS', 'FRACTURE BURST'], ['RIFT SWEEP', 'FRACTURE BURST']]
+    patterns: [['RIFT BOLTS', 'WARDEN WALL'], ['WARDEN WALL', 'FRACTURE BURST'], ['WARDEN WALL', 'RIFT SWEEP']]
   },
   'void-stag': {
     name: 'Void Stag',
@@ -147,7 +146,7 @@ const RIFT_BOSSES = {
     attackMs: [5000, 5400, 6000],
     attackPeriodMs: [1450, 1250, 1100],
     stunMs: 4300,
-    patterns: [['CROSSRIFT VOLLEY', 'RIFT SWEEP'], ['CROSSRIFT VOLLEY', 'RIFT RAIN'], ['RIFT BOLTS', 'FRACTURE BURST']]
+    patterns: [['CROSSRIFT VOLLEY', 'STAG CHARGE'], ['STAG CHARGE', 'RIFT RAIN'], ['STAG CHARGE', 'FRACTURE BURST']]
   },
   'prism-colossus': {
     name: 'Prism Colossus',
@@ -160,7 +159,7 @@ const RIFT_BOSSES = {
     attackMs: [5200, 5700, 6200],
     attackPeriodMs: [1400, 1200, 1000],
     stunMs: 4200,
-    patterns: [['HALO NOVA', 'RIFT RAIN'], ['LIGHT SPEARS', 'CROSSRIFT VOLLEY'], ['HALO NOVA', 'FRACTURE BURST']]
+    patterns: [['HALO NOVA', 'PRISM LATTICE'], ['PRISM LATTICE', 'LIGHT SPEARS'], ['PRISM LATTICE', 'FRACTURE BURST']]
   },
   'ember-drake': {
     name: 'Ember Drake',
@@ -173,7 +172,7 @@ const RIFT_BOSSES = {
     attackMs: [5300, 5800, 6400],
     attackPeriodMs: [1350, 1150, 950],
     stunMs: 4100,
-    patterns: [['RIFT SWEEP', 'RIFT BOLTS'], ['FRACTURE BURST', 'RIFT RAIN'], ['CROSSRIFT VOLLEY', 'RIFT SWEEP']]
+    patterns: [['RIFT SWEEP', 'EMBER BURST'], ['EMBER BURST', 'RIFT RAIN'], ['EMBER BURST', 'CROSSRIFT VOLLEY']]
   },
   'clockwork-oracle': {
     name: 'Clockwork Oracle',
@@ -186,9 +185,15 @@ const RIFT_BOSSES = {
     attackMs: [5400, 6000, 6600],
     attackPeriodMs: [1300, 1100, 900],
     stunMs: 4000,
-    patterns: [['SPIRAL COLLAPSE', 'CROSSRIFT VOLLEY'], ['SPIRAL COLLAPSE', 'RIFT RAIN'], ['FRACTURE BURST', 'CROSSRIFT VOLLEY']]
+    patterns: [['CHRONO RINGS', 'CROSSRIFT VOLLEY'], ['CHRONO RINGS', 'RIFT RAIN'], ['CHRONO RINGS', 'FRACTURE BURST']]
   }
 };
+
+const RIFT_QUESTS = [
+  { id: 'moth-signal', npc: 'quest-keeper', title: 'The Lost Signal', description: 'Defeat any Rift boss to recover the signal crystal.', bossKey: null, shards: 5, xp: 90 },
+  { id: 'warden-seal', npc: 'quest-keeper', title: 'A Warden’s Seal', description: 'Defeat The Rift Warden and bring back its seal.', bossKey: 'rift-warden', shards: 9, xp: 150 },
+  { id: 'oracle-chime', npc: 'rift-scout', title: 'The Last Chime', description: 'Defeat the Clockwork Oracle to quiet the broken clock.', bossKey: 'clockwork-oracle', shards: 14, xp: 260 }
+];
 
 function getValidatedInlineImage(data, allowedTypes, maxBytes) {
   const match = /^data:(image\/(?:jpeg|png|gif|webp));base64,([a-z0-9+/]+={0,2})$/i.exec(String(data || ''));
@@ -211,16 +216,10 @@ function getValidatedInlineImage(data, allowedTypes, maxBytes) {
 function getPublicProfile(user) {
   const items = normalizeRecord(user?.items);
   const profile = normalizeRecord(items.profile);
-  const accent = String(profile.accent || '');
   const avatar = PROFILE_AVATARS.includes(profile.avatar) || getValidatedInlineImage(profile.avatar, PROFILE_IMAGE_TYPES, PROFILE_AVATAR_MAX_BYTES)
     ? profile.avatar
     : '🙂';
-  return {
-    displayName: String(profile.displayName || user?.username || 'Player').slice(0, 24),
-    bio: String(profile.bio || '').slice(0, 120),
-    avatar,
-    accent: PROFILE_ACCENTS.has(accent) ? accent : '#7dd3fc'
-  };
+  return { avatar };
 }
 
 function getRiftProfile(user) {
@@ -256,6 +255,13 @@ function getRiftProfile(user) {
   };
 }
 
+function getRiftQuestState(user) {
+  const saved = normalizeRecord(normalizeRecord(user?.items).rift_quest);
+  const definition = RIFT_QUESTS.find(quest => quest.id === saved.id);
+  if (!definition || !['active', 'complete', 'claimed'].includes(saved.status)) return null;
+  return { id: definition.id, status: saved.status };
+}
+
 function getRiftMovementConfig(user) {
   const profile = getRiftProfile(user);
   return {
@@ -279,7 +285,7 @@ function getRiftPlayerIdentity(user) {
     username: user?.username || 'Player',
     title,
     model: owner ? 'owner' : admin ? 'admin' : 'player',
-    color: owner ? '#fbbf24' : admin ? '#fb7185' : getPublicProfile(user).accent,
+    color: owner ? '#fbbf24' : admin ? '#fb7185' : '#7dd3fc',
     profile: getPublicProfile(user)
   };
 }
@@ -391,7 +397,7 @@ function spawnRiftBossProjectiles(battle, now = Date.now()) {
     projectiles.push({
       id: `${battle.id}-${++battle.nextProjectileId}`,
       x, y, vx, vy, type, radius, damage: Math.max(6, Math.round(damage * 0.55)),
-      color: battle.bossKey === 'rift-angel' ? '#c4b5fd' : '#fb7185',
+      color: boss.color,
       expiresAt: now + 6500,
       hitPlayers: new Set()
     });
@@ -400,7 +406,45 @@ function spawnRiftBossProjectiles(battle, now = Date.now()) {
   const bossX = 50;
   const bossY = 17;
 
-  if (pattern === 'RIFT BOLTS' || pattern === 'CROSSRIFT VOLLEY') {
+  if (pattern === 'WARDEN WALL') {
+    const gap = (battle.cycle * 3) % 8;
+    const direction = battle.cycle % 2 ? -1 : 1;
+    const y = 35 + (battle.cycle % 3) * 13;
+    for (let index = 0; index < 8; index += 1) {
+      if (index === gap) continue;
+      add(direction > 0 ? -4 : 104, y + (index - 3.5) * 2.2, direction * (20 + phase * 2), 0, 'wall', 2.3, 16 + phase * 3);
+    }
+  } else if (pattern === 'STAG CHARGE') {
+    const targetKey = battle.members.find(key => battle.playerHealth.get(key) > 0);
+    const target = battle.positions.get(targetKey) || { x: 50, y: 82 };
+    const angle = Math.atan2(target.y - bossY, target.x - bossX);
+    for (const spread of [-0.16, 0, 0.16]) {
+      add(bossX, bossY, Math.cos(angle + spread) * (speed + 10), Math.sin(angle + spread) * (speed + 10), 'charge', 2.7, 18 + phase * 3);
+    }
+  } else if (pattern === 'PRISM LATTICE') {
+    const gap = (battle.cycle + phase) % 5;
+    [12, 31, 50, 69, 88].forEach((x, index) => {
+      if (index !== gap) add(x, -6, 0, 23 + phase * 4, 'lattice', 2.1, 16 + phase * 3);
+    });
+  } else if (pattern === 'EMBER BURST') {
+    const count = 7 + phase * 2;
+    const rotation = (battle.cycle % 6) * Math.PI / 10;
+    for (let index = 0; index < count; index += 1) {
+      const angle = rotation + Math.PI * 2 * index / count;
+      add(bossX, bossY + 13, Math.cos(angle) * (speed + 9), Math.sin(angle) * (speed + 9), 'ember', 2.5, 17 + phase * 3);
+    }
+  } else if (pattern === 'CHRONO RINGS') {
+    const rotation = (battle.cycle % 8) * Math.PI / 18;
+    for (let ring = 0; ring < 2; ring += 1) {
+      const count = 8;
+      for (let index = 0; index < count; index += 1) {
+        const direction = ring === 0 ? 1 : -1;
+        const angle = rotation + direction * Math.PI * 2 * index / count;
+        const ringSpeed = 17 + phase * 3 + ring * 9;
+        add(bossX, 30, Math.cos(angle) * ringSpeed, Math.sin(angle) * ringSpeed, 'clock', 2.2, 16 + phase * 3);
+      }
+    }
+  } else if (pattern === 'RIFT BOLTS' || pattern === 'CROSSRIFT VOLLEY') {
     const targets = battle.members.filter(key => battle.playerHealth.get(key) > 0).slice(0, 4);
     targets.forEach((key, index) => {
       const position = battle.positions.get(key) || { x: 50, y: 82 };
@@ -530,6 +574,11 @@ async function finishRiftBossBattle(battle) {
     delete items.rift_coins;
     items.rift_xp = (Number(items.rift_xp) || 0) + config.xp;
     items.rift_chest = (Number(items.rift_chest) || 0) + 1;
+    const activeQuest = getRiftQuestState({ items });
+    const quest = RIFT_QUESTS.find(entry => entry.id === activeQuest?.id);
+    if (activeQuest?.status === 'active' && quest && (!quest.bossKey || quest.bossKey === battle.bossKey)) {
+      items.rift_quest = { id: quest.id, status: 'complete' };
+    }
     await updateUser(user.username, { items: JSON.stringify(items) });
     const updated = await findUser(user.username);
     io.to(`user:${usernameKey}`).emit('rift-reward', {
@@ -2370,21 +2419,15 @@ app.get('/api/profile', async (req, res) => {
 
 app.post('/api/profile/customize', async (req, res) => {
   if (!req.session?.username) return res.status(401).json({ success: false, error: 'Unauthorized.' });
-  const displayName = String(req.body?.displayName || '').trim().slice(0, 24);
-  const bio = String(req.body?.bio || '').trim().slice(0, 120);
   const avatar = String(req.body?.avatar || '');
-  const accent = String(req.body?.accent || '');
-  if (displayName.length < 2) {
-    return res.status(400).json({ success: false, error: 'Display name must contain at least 2 characters.' });
-  }
-  if ((!PROFILE_AVATARS.includes(avatar) && !getValidatedInlineImage(avatar, PROFILE_IMAGE_TYPES, PROFILE_AVATAR_MAX_BYTES)) || !PROFILE_ACCENTS.has(accent)) {
-    return res.status(400).json({ success: false, error: 'Choose an available profile avatar and color.' });
+  if (!PROFILE_AVATARS.includes(avatar) && !getValidatedInlineImage(avatar, PROFILE_IMAGE_TYPES, PROFILE_AVATAR_MAX_BYTES)) {
+    return res.status(400).json({ success: false, error: 'Choose a valid profile picture.' });
   }
   try {
     const user = await findUser(req.session.username);
     if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
     const items = normalizeRecord(user.items);
-    items.profile = { displayName, bio, avatar, accent };
+    items.profile = { avatar };
     await updateUser(user.username, { items: JSON.stringify(items) });
     const updated = await findUser(user.username);
     if (riftLobbyPlayers.has(normalizeUsername(user.username))) {
@@ -2903,10 +2946,70 @@ app.get('/api/rift/profile', async (req, res) => {
   try {
     const user = await findUser(req.session.username);
     if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
-    res.json({ success: true, profile: getRiftProfile(user), shop: Object.entries(RIFT_SHOP_ITEMS).map(([key, item]) => ({ key, ...item })) });
+    res.json({
+      success: true,
+      profile: getRiftProfile(user),
+      shop: Object.entries(RIFT_SHOP_ITEMS).map(([key, item]) => ({ key, ...item })),
+      quests: RIFT_QUESTS,
+      quest: getRiftQuestState(user)
+    });
   } catch (error) {
     console.error('Rift profile error:', error.message || error);
     res.status(503).json({ success: false, error: 'Unable to load Rift progression.' });
+  }
+});
+
+app.post('/api/rift/quest/accept', async (req, res) => {
+  if (!req.session?.username) return res.status(401).json({ success: false, error: 'Unauthorized.' });
+  const quest = RIFT_QUESTS.find(entry => entry.id === String(req.body?.questId || ''));
+  if (!quest) return res.status(400).json({ success: false, error: 'Choose a valid Rift quest.' });
+  const usernameKey = normalizeUsername(req.session.username);
+  if (riftEconomyInFlight.has(usernameKey)) return res.status(409).json({ success: false, error: 'Another Rift transaction is in progress.' });
+  riftEconomyInFlight.add(usernameKey);
+  try {
+    const user = await findUser(req.session.username);
+    if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
+    const currentQuest = getRiftQuestState(user);
+    if (currentQuest && currentQuest.status !== 'claimed') {
+      return res.status(409).json({ success: false, error: 'Finish and claim your current Rift quest first.' });
+    }
+    const items = normalizeRecord(user.items);
+    items.rift_quest = { id: quest.id, status: 'active' };
+    await updateUser(user.username, { items: JSON.stringify(items) });
+    const updated = await findUser(user.username);
+    res.json({ success: true, quest: getRiftQuestState(updated), profile: getRiftProfile(updated) });
+  } catch (error) {
+    console.error('Rift quest acceptance error:', error.message || error);
+    res.status(503).json({ success: false, error: 'Unable to accept that Rift quest.' });
+  } finally {
+    riftEconomyInFlight.delete(usernameKey);
+  }
+});
+
+app.post('/api/rift/quest/claim', async (req, res) => {
+  if (!req.session?.username) return res.status(401).json({ success: false, error: 'Unauthorized.' });
+  const usernameKey = normalizeUsername(req.session.username);
+  if (riftEconomyInFlight.has(usernameKey)) return res.status(409).json({ success: false, error: 'Another Rift transaction is in progress.' });
+  riftEconomyInFlight.add(usernameKey);
+  try {
+    const user = await findUser(req.session.username);
+    if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
+    const activeQuest = getRiftQuestState(user);
+    const quest = RIFT_QUESTS.find(entry => entry.id === activeQuest?.id);
+    if (!quest || activeQuest.status !== 'complete') return res.status(400).json({ success: false, error: 'Complete a Rift quest before claiming its reward.' });
+    const items = normalizeRecord(user.items);
+    items.rift_shards = (Number(items.rift_shards ?? items.rift_coins) || 0) + quest.shards;
+    delete items.rift_coins;
+    items.rift_xp = (Number(items.rift_xp) || 0) + quest.xp;
+    items.rift_quest = { id: quest.id, status: 'claimed' };
+    await updateUser(user.username, { items: JSON.stringify(items) });
+    const updated = await findUser(user.username);
+    res.json({ success: true, quest: getRiftQuestState(updated), profile: getRiftProfile(updated), user: sanitizeUser(updated), reward: { shards: quest.shards, xp: quest.xp } });
+  } catch (error) {
+    console.error('Rift quest claim error:', error.message || error);
+    res.status(503).json({ success: false, error: 'Unable to claim that Rift quest reward.' });
+  } finally {
+    riftEconomyInFlight.delete(usernameKey);
   }
 });
 
