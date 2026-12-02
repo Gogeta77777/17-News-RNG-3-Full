@@ -9,6 +9,8 @@ let localChatTypingState = false;
 let localChatTypingHeartbeat = null;
 let currentChatReply = null;
 let onlinePlayerRoster = [];
+let pictureGuidelinesAccepted = false;
+let pendingPicturePicker = null;
 
 function getCurrentChatView() {
   const activeButton = document.querySelector('[data-chat-view].active');
@@ -271,6 +273,40 @@ function updateAdminChatVisibility() {
   if (!allowed && getCurrentChatView() === 'admin') setChatView('players');
 }
 
+function openChatAttachment(inputId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  requestPictureGuidelines(() => input.click());
+}
+
+function requestPictureGuidelines(openPicker) {
+  try {
+    pictureGuidelinesAccepted ||= localStorage.getItem('rng3-picture-guidelines-accepted') === 'yes';
+  } catch (error) {
+    console.warn('Picture guideline preference is unavailable:', error);
+  }
+  if (pictureGuidelinesAccepted) {
+    openPicker();
+    return;
+  }
+  const dialog = document.getElementById('picture-guidelines-dialog');
+  if (!dialog?.showModal) {
+    pictureGuidelinesAccepted = window.confirm('Only share respectful, appropriate pictures. Inappropriate images and private content are not allowed. Upload only pictures you have permission to use.');
+    if (pictureGuidelinesAccepted) {
+      try {
+        localStorage.setItem('rng3-picture-guidelines-accepted', 'yes');
+      } catch (error) {
+        console.warn('Picture guideline preference could not be saved:', error);
+      }
+      openPicker();
+    }
+    return;
+  }
+  pendingPicturePicker = openPicker;
+  dialog.showModal();
+}
+window.requestPictureGuidelines = requestPictureGuidelines;
+
 function initMultiplayer() {
   if (typeof io === 'undefined') {
     console.warn('Socket.IO client library not loaded. Multiplayer chat will not be available.');
@@ -526,7 +562,22 @@ function initMultiplayer() {
     }
   });
   document.querySelectorAll('[data-chat-attachment-trigger]').forEach(button => {
-    button.addEventListener('click', () => document.getElementById(button.dataset.chatAttachmentTrigger)?.click());
+    button.addEventListener('click', () => openChatAttachment(button.dataset.chatAttachmentTrigger));
+  });
+  document.getElementById('picture-guidelines-accept')?.addEventListener('click', () => {
+    pictureGuidelinesAccepted = true;
+    try {
+      localStorage.setItem('rng3-picture-guidelines-accepted', 'yes');
+    } catch (error) {
+      console.warn('Picture guideline preference could not be saved:', error);
+    }
+    document.getElementById('picture-guidelines-dialog')?.close();
+    pendingPicturePicker?.();
+    pendingPicturePicker = null;
+  });
+  document.getElementById('picture-guidelines-cancel')?.addEventListener('click', () => {
+    document.getElementById('picture-guidelines-dialog')?.close();
+    pendingPicturePicker = null;
   });
   document.querySelectorAll('.chat-attachment-input').forEach(input => {
     input.addEventListener('change', () => {
