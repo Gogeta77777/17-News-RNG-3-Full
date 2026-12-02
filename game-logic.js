@@ -8,10 +8,10 @@ const taglines = [
   'The Threequel'
 ];
 const PROFILE_AVATARS = ['🙂', '😎', '🦊', '🐼', '🐸', '🐱', '🐧', '🦉', '🐲', '⭐', '🎓', '🎄'];
-const PROFILE_ACCENTS = ['#7dd3fc', '#f472b6', '#a78bfa', '#4ade80', '#fbbf24', '#fb7185', '#34d399', '#f8fafc'];
 let currentTaglineIndex = 0;
 let taglineTimer = null;
 let taglineRun = 0;
+let profilePicturePickerBypass = false;
 
 const rarityOptions = [
   { key: '17-news', name: '17 News', reward: 150, chance: 19.35, color: '#0f172a' },
@@ -137,6 +137,8 @@ const riftHeldKeys = new Set();
 const riftState = {
   profile: null,
   shop: [],
+  quests: [],
+  quest: null,
   roster: [],
   partyId: null,
   party: null,
@@ -1108,6 +1110,8 @@ async function enterOrUnlockRiftRealm() {
     if (!profileResponse.success || !profileResponse.profile) throw new Error(profileResponse.error || 'Unable to load Rift progression.');
     riftState.profile = profileResponse.profile;
     riftState.shop = profileResponse.shop || [];
+    riftState.quests = profileResponse.quests || [];
+    riftState.quest = profileResponse.quest || null;
     closeRealmSelector();
     enterRiftRealm();
   } catch (error) {
@@ -1120,6 +1124,7 @@ async function enterOrUnlockRiftRealm() {
 
 function enterRiftRealm() {
   showRealmTransition('Rift Realm', 'enter', 'rift');
+  document.body.classList.add('realm-active');
   document.getElementById('game-page')?.classList.add('hidden');
   document.getElementById('rift-realm-screen')?.classList.remove('hidden');
   gameState.currentDimension = 'rift-realm';
@@ -1142,6 +1147,7 @@ function exitRiftRealm() {
   riftDashCooldownUntil = 0;
   window.emitRiftEvent?.('rift-leave');
   document.getElementById('rift-realm-screen')?.classList.add('hidden');
+  document.body.classList.remove('realm-active');
   document.getElementById('rift-boss-arena')?.classList.add('hidden');
   document.getElementById('rift-result')?.classList.add('hidden');
   document.getElementById('game-page')?.classList.remove('hidden');
@@ -1156,6 +1162,8 @@ async function riftRefreshProfile() {
   if (!response.success || !response.profile) throw new Error(response.error || 'Unable to refresh Rift progression.');
   riftState.profile = response.profile;
   riftState.shop = response.shop || riftState.shop;
+  riftState.quests = response.quests || riftState.quests;
+  riftState.quest = response.quest || null;
   if (response.user) updateUI(response.user);
   riftRenderProfile();
   return response.profile;
@@ -1208,6 +1216,7 @@ function riftRenderProfile() {
     chestButton.disabled = profile.chests < 1;
     chestButton.textContent = profile.chests ? `OPEN RIFT CHEST · ${profile.chests}` : 'NO RIFT CHESTS';
   }
+  riftRenderQuests();
   const potions = document.getElementById('rift-owned-potions');
   if (potions) {
     potions.replaceChildren();
@@ -1276,7 +1285,7 @@ function riftCreateAvatar(player, { local = false, x = 50, y = 50 } = {}) {
   avatar.setAttribute('aria-label', `${player.username || 'Player'}${player.title ? `, ${player.title}` : ''}`);
   const label = document.createElement('span');
   label.className = 'rift-player-label';
-  label.textContent = player.profile?.displayName || player.username || 'Player';
+  label.textContent = player.username || 'Player';
   if (player.title) {
     const title = document.createElement('small');
     title.className = 'rift-player-title';
@@ -1298,7 +1307,7 @@ function riftRenderLobby() {
   const localPlayer = riftState.roster.find(player => String(player.username).toLowerCase() === currentName) || {
     username: currentUser?.username || 'You',
     title: currentUser?.active_title || '',
-    color: currentUser?.active_title === 'owner' ? '#fbbf24' : currentUser?.active_title === 'admin' ? '#fb7185' : currentUser?.profile?.accent || '#7dd3fc',
+    color: currentUser?.active_title === 'owner' ? '#fbbf24' : currentUser?.active_title === 'admin' ? '#fb7185' : '#7dd3fc',
     profile: currentUser?.profile
   };
   const players = riftState.roster.some(player => String(player.username).toLowerCase() === currentName)
@@ -1317,7 +1326,7 @@ function riftRenderLobby() {
     card.style.setProperty('--rift-color', player.color || '#7dd3fc');
     const dot = document.createElement('i');
     const name = document.createElement('span');
-    name.textContent = `${player.profile?.displayName || player.username}${player.title ? ` · ${player.title}` : ''}${isLocal ? ' (You)' : ''}`;
+    name.textContent = `${player.username}${player.title ? ` · ${player.title}` : ''}${isLocal ? ' (You)' : ''}`;
     card.append(dot, name);
     if (!isLocal && riftState.partyId && riftState.party?.leader === currentName) {
       card.title = 'Use the invite field to invite this player.';
@@ -1519,7 +1528,9 @@ const RIFT_NPC_POSITIONS = {
   shop: { x: 28, y: 27, label: 'Shard Merchant' },
   exchange: { x: 27, y: 66, label: 'Coin Exchange' },
   profile: { x: 72, y: 27, label: 'Rift Guide' },
-  party: { x: 73, y: 66, label: 'Party Beacon' }
+  party: { x: 73, y: 66, label: 'Party Beacon' },
+  'quest-keeper': { x: 17, y: 49, label: 'Keeper of Moths' },
+  'rift-scout': { x: 83, y: 49, label: 'Rift Scout Nera' }
 };
 
 function riftCanTalkToNpc(name) {
@@ -1567,20 +1578,74 @@ function riftOpenNpcPanel(name) {
   const panel = document.getElementById('rift-npc-panel');
   if (!panel || !riftCanTalkToNpc(name)) return;
   const heading = document.getElementById('rift-panel-title');
-  const titles = { profile: 'Rift Guide · Profile', portal: 'Rift Challenge Portal', party: 'Party Beacon', shop: 'Shard Merchant', exchange: 'Coin Exchange' };
+  const view = name.startsWith('quest-') ? 'quests' : name;
+  const titles = {
+    profile: 'Rift Guide · Profile',
+    portal: 'Rift Challenge Portal',
+    party: 'Party Beacon',
+    shop: 'Shard Merchant',
+    exchange: 'Coin Exchange',
+    'quest-keeper': 'Keeper of Moths · Quest Board',
+    'rift-scout': 'Rift Scout Nera · Field Report'
+  };
   if (heading) heading.textContent = titles[name] || 'Rift menu';
   panel.querySelector('.rift-panel-shell')?.setAttribute('data-view', name);
   panel.querySelectorAll('[data-rift-panel]').forEach(section => {
-    section.classList.toggle('hidden', section.dataset.riftPanel !== name);
+    section.classList.toggle('hidden', section.dataset.riftPanel !== view);
   });
   panel.classList.remove('hidden');
   document.getElementById('rift-interact-prompt')?.classList.add('hidden');
-  if (name === 'exchange') {
+  if (view === 'quests') {
+    riftRenderQuests();
+  } else if (name === 'exchange') {
     const balance = document.getElementById('rift-convert-balance');
     if (balance) balance.textContent = `Available: ${riftState.profile?.shards || 0} Rift Shards`;
     document.getElementById('rift-convert-amount')?.focus();
   } else {
     panel.querySelector('.rift-panel-close')?.focus();
+  }
+}
+
+function riftRenderQuests() {
+  const container = document.getElementById('rift-quest-list');
+  if (!container) return;
+  const npc = document.querySelector('.rift-panel-shell')?.dataset.view;
+  const quests = riftState.quests.filter(quest => quest.npc === npc);
+  const current = riftState.quest;
+  container.replaceChildren();
+  quests.forEach(quest => {
+    const card = document.createElement('article');
+    card.className = 'rift-quest-card';
+    const title = document.createElement('strong');
+    title.textContent = quest.title;
+    const description = document.createElement('p');
+    description.textContent = quest.description;
+    const reward = document.createElement('small');
+    reward.textContent = `Reward · ${quest.shards} Shards · ${quest.xp} XP`;
+    const button = document.createElement('button');
+    button.className = 'btn';
+    button.type = 'button';
+    button.dataset.riftQuestAction = current?.id === quest.id && current.status === 'complete'
+      ? 'claim'
+      : 'accept';
+    button.dataset.riftQuestId = quest.id;
+    if (current?.id === quest.id && current.status === 'active') {
+      button.textContent = 'QUEST ACTIVE';
+      button.disabled = true;
+    } else if (current?.id === quest.id && current.status === 'complete') {
+      button.textContent = 'CLAIM REWARD';
+    } else {
+      const available = !current || current.status === 'claimed';
+      button.textContent = available ? 'ACCEPT QUEST' : 'FINISH CURRENT QUEST FIRST';
+      button.disabled = !available;
+    }
+    card.append(title, description, reward, button);
+    container.appendChild(card);
+  });
+  if (!quests.length) {
+    const note = document.createElement('p');
+    note.textContent = 'No field assignments from this NPC right now.';
+    container.appendChild(note);
   }
 }
 
@@ -1602,6 +1667,27 @@ function riftBindControls() {
     button.addEventListener('click', () => riftCloseNpcPanel(true));
   });
   document.getElementById('rift-convert-amount')?.addEventListener('input', riftUpdateConvertPreview);
+  document.getElementById('rift-quest-list')?.addEventListener('click', async event => {
+    const button = event.target.closest('[data-rift-quest-action]');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    try {
+      const response = await handleAPI(`/api/rift/quest/${button.dataset.riftQuestAction}`, {
+        method: 'POST',
+        body: button.dataset.riftQuestAction === 'accept' ? { questId: button.dataset.riftQuestId } : {}
+      });
+      if (!response.success || !response.profile) throw new Error(response.error || 'Unable to update Rift quest.');
+      riftState.profile = response.profile;
+      riftState.quest = response.quest || null;
+      if (response.user) updateUI(response.user);
+      riftRenderProfile();
+      if (response.reward) showPopup(`Quest reward: +${response.reward.shards} Rift Shards and +${response.reward.xp} XP.`, 'success');
+    } catch (error) {
+      showPopup(error.message, 'error');
+    } finally {
+      riftRenderQuests();
+    }
+  });
   document.getElementById('rift-convert-button')?.addEventListener('click', async event => {
     const input = document.getElementById('rift-convert-amount');
     const amount = Number(input?.value);
@@ -2028,6 +2114,7 @@ async function enterOrUnlockForgeRealm() {
 
 function enterForgeRealm() {
   showRealmTransition('Forge Realm', 'enter', 'forge');
+  document.body.classList.add('realm-active');
   document.getElementById('game-page').classList.add('hidden');
   document.getElementById('forge-dimension')?.classList.remove('hidden');
   gameState.currentDimension = 'forge-realm';
@@ -2222,6 +2309,7 @@ async function useForgeEventController() {
 
 function enterDeepSea() {
   showRealmTransition('Sea Realm', 'enter', 'sea');
+  document.body.classList.add('realm-active');
   document.getElementById('game-page').classList.add('hidden');
   const dsDiv = document.getElementById('deep-sea-dimension');
   dsDiv.classList.remove('hidden');
@@ -2387,6 +2475,7 @@ function exitDeepSea() {
   document.getElementById('deep-sea-dimension').classList.add('hidden');
   document.getElementById('game-page').classList.remove('hidden');
   gameState.currentDimension = null;
+  document.body.classList.remove('realm-active');
   window.updatePlayerActivity?.('At the RNG console');
 }
 
@@ -2395,6 +2484,7 @@ function exitForgeRealm() {
   document.getElementById('forge-dimension')?.classList.add('hidden');
   document.getElementById('game-page').classList.remove('hidden');
   gameState.currentDimension = null;
+  document.body.classList.remove('realm-active');
   window.updatePlayerActivity?.('At the RNG console');
 }
 
@@ -2607,45 +2697,51 @@ function renderProfileAvatarPreview(container, avatar) {
 }
 
 async function createProfileAvatarDataUrl(file) {
-  const allowedTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
-  if (!allowedTypes.has(file.type)) throw new Error('Choose a JPG, PNG, or WebP picture.');
-  if (file.size > 8 * 1024 * 1024) throw new Error('Choose a picture smaller than 8 MB.');
-  const source = URL.createObjectURL(file);
-  const image = new Image();
+  if (file.size > 50 * 1024 * 1024) throw new Error('Choose an image smaller than 50 MB.');
+  let image;
+  let releaseImage = () => image?.close?.();
   try {
-    image.src = source;
-    await image.decode();
+    image = await createImageBitmap(file);
   } catch {
-    throw new Error('Unable to read that picture.');
-  } finally {
-    URL.revokeObjectURL(source);
+    const source = URL.createObjectURL(file);
+    image = new Image();
+    image.src = source;
+    try {
+      await image.decode();
+      releaseImage = () => URL.revokeObjectURL(source);
+    } catch {
+      URL.revokeObjectURL(source);
+      throw new Error('Choose a valid image file.');
+    }
   }
-  if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth > 12000 || image.naturalHeight > 12000) {
+  const imageWidth = image.width || image.naturalWidth;
+  const imageHeight = image.height || image.naturalHeight;
+  if (!imageWidth || !imageHeight || imageWidth > 16000 || imageHeight > 16000) {
+    releaseImage();
     throw new Error('That picture has unsupported dimensions.');
   }
-  const cropSize = Math.min(image.naturalWidth, image.naturalHeight);
-  const cropX = (image.naturalWidth - cropSize) / 2;
-  const cropY = (image.naturalHeight - cropSize) / 2;
-  const canvas = document.createElement('canvas');
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Picture editing is unavailable in this browser.');
-
-  const encode = (size, quality) => {
-    canvas.width = size;
-    canvas.height = size;
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, size, size);
-    context.drawImage(image, cropX, cropY, cropSize, cropSize, 0, 0, size, size);
-    let dataUrl = canvas.toDataURL('image/webp', quality);
-    if (!dataUrl.startsWith('data:image/webp;')) dataUrl = canvas.toDataURL('image/jpeg', quality);
-    return dataUrl;
-  };
-  let avatar = encode(128, 0.78);
-  if (avatar.length > 32_768) avatar = encode(96, 0.62);
-  if (avatar.length > 32_768 || !isProfileImageData(avatar)) {
+  try {
+    const cropSize = Math.min(imageWidth, imageHeight);
+    const cropX = (imageWidth - cropSize) / 2;
+    const cropY = (imageHeight - cropSize) / 2;
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Picture editing is unavailable in this browser.');
+    const encode = (size, quality, type) => {
+      canvas.width = size;
+      canvas.height = size;
+      context.drawImage(image, cropX, cropY, cropSize, cropSize, 0, 0, size, size);
+      return canvas.toDataURL(type, quality);
+    };
+    for (const [size, quality] of [[128, 0.78], [112, 0.64], [96, 0.52], [80, 0.42], [64, 0.34], [48, 0.28]]) {
+      let avatar = encode(size, quality, 'image/webp');
+      if (!avatar.startsWith('data:image/webp;')) avatar = encode(size, quality, 'image/jpeg');
+      if (avatar.length <= 32_768 && isProfileImageData(avatar)) return avatar;
+    }
     throw new Error('That picture could not be compressed enough. Try a simpler image.');
+  } finally {
+    releaseImage();
   }
-  return avatar;
 }
 
 // ==================== UI UPDATES ====================
@@ -2668,7 +2764,7 @@ function updateUI(user) {
     window.updateGatewayWatch?.();
   
   const usernameDisplay = document.getElementById('game-username');
-  usernameDisplay.textContent = user.profile?.displayName || user.username;
+  usernameDisplay.textContent = user.username;
   usernameDisplay.classList.remove('title-owner', 'title-admin', 'title-birthday-boy', 'title-to-the-stars', 'title-worlds-richest', 'title-billionaire', 'title-this-is-my-year', 'title-silver-shine');
   if (['owner', 'admin', 'birthday-boy', 'to-the-stars', 'worlds-richest', 'billionaire', 'this-is-my-year'].includes(user.active_title)) {
     usernameDisplay.classList.add(`title-${user.active_title}`);
@@ -2676,16 +2772,10 @@ function updateUI(user) {
   if (SILVER_SHINE_TITLE_IDS.has(user.active_title)) usernameDisplay.classList.add('title-silver-shine');
   const profileForm = document.getElementById('profile-editor-form');
   if (profileForm) {
-    profileForm.elements.displayName.value = user.profile?.displayName || user.username;
-    profileForm.elements.bio.value = user.profile?.bio || '';
     profileForm.elements.avatar.value = user.profile?.avatar || '🙂';
-    const avatarChoice = document.getElementById('profile-avatar-choice');
-    if (avatarChoice) avatarChoice.value = PROFILE_AVATARS.includes(profileForm.elements.avatar.value) ? profileForm.elements.avatar.value : '🙂';
-    profileForm.elements.accent.value = user.profile?.accent || '#7dd3fc';
     renderProfileAvatarPreview(document.getElementById('profile-avatar-preview'), user.profile?.avatar || '🙂');
     const avatarFile = document.getElementById('profile-avatar-file');
     if (avatarFile) avatarFile.value = '';
-    document.getElementById('profile-display-preview').textContent = user.profile?.displayName || user.username;
   }
   document.getElementById('game-coins').textContent = `🪙 ${formatCoins(user.coins)} coins`;
   const totalRolls = document.getElementById('settings-total-rolls');
@@ -2831,8 +2921,7 @@ function addChatMessage(username, message, timestamp, isSystem = false, title = 
     const avatarContent = isProfileImageData(avatar)
       ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy">`
       : escapeHtml(PROFILE_AVATARS.includes(avatar) ? avatar : '🙂');
-    const displayName = profile?.displayName || username;
-    const displayUser = displayName === username ? escapeHtml(username) : `${escapeHtml(displayName)} <small>@${escapeHtml(username)}</small>`;
+    const displayUser = escapeHtml(username);
     const titleLabel = displayTitle ? `<span class="chat-title-badge${prestigeTitle ? ' prestige-title' : ''}${specialTitleShine}" title="${escapeHtml(titleRequirement)}" style="--title-color:${displayColor};"><span class="chat-title-name">${titleDefinition ? renderTitleName(titleDefinition) : escapeHtml(displayTitle)}</span></span>` : '';
     const replyContext = replyTo?.username && replyTo?.message
       ? `<div class="chat-reply-context"><strong>Replying to ${escapeHtml(replyTo.username)}</strong><span>${escapeHtml(replyTo.message)}</span></div>`
@@ -4198,6 +4287,7 @@ function resetUIBlockers() {
   document.body.style.pointerEvents = '';
   document.documentElement.style.pointerEvents = '';
   gameState.currentDimension = null;
+  document.body.classList.remove('realm-active');
 }
 window.resetUIBlockers = resetUIBlockers;
 
@@ -4624,19 +4714,52 @@ function setupRollButton() {
 // ==================== INITIALIZATION ====================
 document.addEventListener('DOMContentLoaded', () => {
   document.body.classList.add('update-eight-festive');
+  const snowLayer = document.getElementById('festive-snow-layer');
+  for (let index = 0; index < 34; index += 1) {
+    const flake = document.createElement('span');
+    flake.className = 'festive-screen-snow';
+    flake.textContent = index % 5 === 0 ? '❄' : '·';
+    flake.style.setProperty('--snow-x', `${Math.random() * 100}%`);
+    flake.style.setProperty('--snow-size', `${8 + Math.random() * 11}px`);
+    flake.style.setProperty('--snow-opacity', `${0.3 + Math.random() * 0.6}`);
+    flake.style.setProperty('--snow-time', `${9 + Math.random() * 13}s`);
+    flake.style.setProperty('--snow-delay', `${Math.random() * -18}s`);
+    flake.style.setProperty('--snow-wind', `${-45 + Math.random() * 90}px`);
+    snowLayer?.appendChild(flake);
+  }
   document.getElementById('login-form')?.addEventListener('submit', handleLogin);
   document.getElementById('register-form')?.addEventListener('submit', handleRegister);
   const profileEditor = document.getElementById('profile-editor-form');
-  profileEditor?.addEventListener('input', () => {
-    document.getElementById('profile-display-preview').textContent = profileEditor.elements.displayName.value || currentUser?.username || 'Player';
+  const profileAvatarFile = document.getElementById('profile-avatar-file');
+  profileAvatarFile?.addEventListener('click', event => {
+    if (profilePicturePickerBypass) {
+      profilePicturePickerBypass = false;
+      return;
+    }
+    event.preventDefault();
+    const openPicker = () => {
+      profilePicturePickerBypass = true;
+      profileAvatarFile.click();
+    };
+    if (window.requestPictureGuidelines) {
+      window.requestPictureGuidelines(openPicker);
+    } else {
+      let accepted = false;
+      try {
+        accepted = localStorage.getItem('rng3-picture-guidelines-accepted') === 'yes';
+      } catch (error) {
+        console.warn('Picture guideline preference is unavailable:', error);
+      }
+      if (!accepted && !window.confirm('Only use a respectful, appropriate profile picture. Inappropriate pictures and private content are not allowed.')) return;
+      try {
+        localStorage.setItem('rng3-picture-guidelines-accepted', 'yes');
+      } catch (error) {
+        console.warn('Picture guideline preference could not be saved:', error);
+      }
+      openPicker();
+    }
   });
-  document.getElementById('profile-avatar-choice')?.addEventListener('change', event => {
-    const avatar = event.currentTarget.value;
-    profileEditor.elements.avatar.value = avatar;
-    document.getElementById('profile-avatar-file').value = '';
-    renderProfileAvatarPreview(document.getElementById('profile-avatar-preview'), avatar);
-  });
-  document.getElementById('profile-avatar-file')?.addEventListener('change', async event => {
+  profileAvatarFile?.addEventListener('change', async event => {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
@@ -4655,23 +4778,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const submit = form.querySelector('button[type="submit"]');
     const fields = new FormData(form);
     setLoading(submit, true, 'Saving...');
-    const response = await handleAPI('/api/profile/customize', {
-      method: 'POST',
-      body: {
-        displayName: fields.get('displayName'),
-        bio: fields.get('bio'),
-        avatar: fields.get('avatar'),
-        accent: fields.get('accent')
-      }
-    });
-    if (response.success) {
+    try {
+      const response = await handleAPI('/api/profile/customize', {
+        method: 'POST',
+        body: { avatar: fields.get('avatar') }
+      });
+      if (!response.success || !response.user) throw new Error(response.error || 'Unable to save profile picture.');
       currentUser = response.user;
       updateUI(currentUser);
-      showPopup('Profile updated.', 'success');
-    } else {
-      showPopup(response.error || 'Unable to save profile changes.', 'error');
+      showPopup('Profile picture updated.', 'success');
+    } catch (error) {
+      showPopup(error.message || 'Unable to save profile picture.', 'error');
+    } finally {
+      setLoading(submit, false);
     }
-    setLoading(submit, false);
   });
   document.getElementById('login-btn')?.addEventListener('click', () => showPage('login'));
   document.getElementById('register-btn')?.addEventListener('click', () => showPage('register'));
