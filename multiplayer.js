@@ -333,6 +333,7 @@ function initMultiplayer() {
     'rift-chat-message',
     'rift-chat-error',
     'rift-raid-state',
+    'rift-raid-forced',
     'rift-party-state',
     'rift-party-invite',
     'rift-party-invite-sent',
