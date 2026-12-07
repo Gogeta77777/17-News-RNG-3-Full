@@ -137,6 +137,7 @@ const riftHeldKeys = new Set();
 const riftState = {
   profile: null,
   shop: [],
+  shopCategory: 'weapons',
   quests: [],
   quest: null,
   roster: [],
@@ -144,9 +145,14 @@ const riftState = {
   party: null,
   position: { x: 50, y: 82 },
   positionSynced: false,
+  velocity: { x: 0, y: 0 },
+  serverCorrection: null,
   battle: null,
   battlePosition: { x: 50, y: 82 },
   battleHealth: 100,
+  abilityCooldownUntil: 0,
+  raid: null,
+  raidCountdownToken: null,
   lastPatternPulse: 0,
   projectileElements: new Map()
 };
@@ -1110,6 +1116,7 @@ async function enterOrUnlockRiftRealm() {
     if (!profileResponse.success || !profileResponse.profile) throw new Error(profileResponse.error || 'Unable to load Rift progression.');
     riftState.profile = profileResponse.profile;
     riftState.shop = profileResponse.shop || [];
+    riftState.raid = profileResponse.raid || null;
     riftState.quests = profileResponse.quests || [];
     riftState.quest = profileResponse.quest || null;
     closeRealmSelector();
@@ -1132,6 +1139,7 @@ function enterRiftRealm() {
   riftState.positionSynced = false;
   riftState.battle = null;
   riftRenderProfile();
+  riftRenderRaid(riftState.raid);
   riftRenderLobby();
   riftBindControls();
   if (!riftMoveFrame) riftMoveFrame = requestAnimationFrame(riftMovementFrame);
@@ -1153,6 +1161,8 @@ function exitRiftRealm() {
   document.getElementById('game-page')?.classList.remove('hidden');
   gameState.currentDimension = null;
   riftState.battle = null;
+  riftState.velocity = { x: 0, y: 0 };
+  riftState.serverCorrection = null;
   window.updatePlayerActivity?.('At the RNG console');
   showRealmTransition('Rift Realm', 'leave', 'rift');
 }
@@ -1162,10 +1172,12 @@ async function riftRefreshProfile() {
   if (!response.success || !response.profile) throw new Error(response.error || 'Unable to refresh Rift progression.');
   riftState.profile = response.profile;
   riftState.shop = response.shop || riftState.shop;
+  riftState.raid = response.raid || riftState.raid;
   riftState.quests = response.quests || riftState.quests;
   riftState.quest = response.quest || null;
   if (response.user) updateUI(response.user);
   riftRenderProfile();
+  riftRenderRaid(riftState.raid);
   return response.profile;
 }
 
@@ -1242,27 +1254,197 @@ function riftRenderProfile() {
     }
   }
   riftRenderShop();
+  riftUpdateAbilityButton();
+}
+
+function formatRiftCountdown(milliseconds) {
+  const totalSeconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes ? `${minutes}m ${String(seconds).padStart(2, '0')}s` : `${seconds}s`;
+}
+
+function riftRenderRaid(raid) {
+  riftState.raid = raid || null;
+  riftState.raidCountdownToken = null;
+  riftUpdateRaidCountdown();
+}
+
+function riftUpdateRaidCountdown() {
+  const raid = riftState.raid;
+  const banner = document.getElementById('rift-raid-banner');
+  const status = document.getElementById('rift-raid-status');
+  const healthLabel = document.getElementById('rift-raid-health-label');
+  const healthFill = document.getElementById('rift-raid-hp-fill');
+  const button = document.getElementById('rift-raid-join');
+  if (!banner || !status || !button) return;
+  const active = Boolean(raid?.active);
+  const targetAt = active ? Number(raid.expiresAt) : Number(raid?.nextRaidAt || raid?.startsAt);
+  const countdownTarget = Number.isFinite(targetAt) ? targetAt : Date.now() + 60000;
+  const seconds = Math.max(0, Math.ceil((countdownTarget - Date.now()) / 1000));
+  const token = `${active}:${raid?.defeated}:${raid?.expired}:${seconds}`;
+  if (token !== riftState.raidCountdownToken) {
+    if (active) status.textContent = `Titan is live · despawns in ${formatRiftCountdown(countdownTarget - Date.now())}`;
+    else if (raid?.defeated) status.textContent = `Raid defeated · next arrival in ${formatRiftCountdown(countdownTarget - Date.now())}`;
+    else if (raid?.expired) status.textContent = `Raid window closed · next arrival in ${formatRiftCountdown(countdownTarget - Date.now())}`;
+    else status.textContent = `Next arrival in ${formatRiftCountdown(countdownTarget - Date.now())} · raid lasts 10 minutes`;
+    riftState.raidCountdownToken = token;
+  }
+  banner.classList.toggle('is-active', active);
+  const joined = Boolean(active && riftState.battle?.isRaid);
+  button.disabled = !active || joined;
+  button.textContent = joined ? 'IN THE RAID' : active ? 'JOIN RAID' : 'RAID SOON';
+  if (healthLabel) {
+    healthLabel.textContent = active && Number(raid.maxHp) > 0
+      ? `${Math.max(0, Math.ceil(raid.hp)).toLocaleString()} / ${Math.ceil(raid.maxHp).toLocaleString()} HP`
+      : 'Raid schedule';
+  }
+  if (healthFill) healthFill.style.width = active && Number(raid.maxHp) > 0 ? `${Math.max(0, Math.min(100, Number(raid.hp) / Number(raid.maxHp) * 100))}%` : '0%';
+}
+
+function riftUpdateAbilityButton(now = Date.now()) {
+  const button = document.getElementById('rift-ability-button');
+  if (!button) return;
+  const ability = riftState.shop.find(item => item.key === riftState.profile?.ability);
+  const active = Boolean(riftState.battle && riftState.battleHealth > 0 && ability);
+  const cooldown = Math.max(0, riftState.abilityCooldownUntil - now);
+  button.disabled = !active || cooldown > 0;
+  button.textContent = !ability ? 'ABILITY · F' : cooldown > 0
+    ? `${ability.name.toUpperCase()} · ${Math.ceil(cooldown / 1000)}s`
+    : `${ability.name.toUpperCase()} · F`;
+}
+
+function riftUseAbility() {
+  if (!riftState.battle || riftState.battleHealth <= 0) return;
+  window.emitRiftEvent?.('rift-boss-ability', { battleId: riftState.battle.battleId });
 }
 
 function riftRenderShop() {
   const container = document.getElementById('rift-shop-items');
   if (!container) return;
+  const tabs = document.getElementById('rift-shop-tabs');
+  const ownerTab = tabs?.querySelector('[data-rift-shop-tab="owner"]');
+  const hasOwnerItems = riftState.shop.some(item => item.ownerOnly);
+  ownerTab?.classList.toggle('hidden', !hasOwnerItems);
+  tabs?.querySelectorAll('[data-rift-shop-tab]').forEach(button => {
+    const active = button.dataset.riftShopTab === riftState.shopCategory;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
   container.replaceChildren();
-  riftState.shop.forEach(item => {
+  const visibleItems = riftState.shop.filter(item => {
+    if (riftState.shopCategory === 'owner') return item.ownerOnly;
+    if (item.ownerOnly) return false;
+    if (riftState.shopCategory === 'weapons') return item.type === 'weapon';
+    if (riftState.shopCategory === 'abilities') return item.type === 'ability';
+    return Boolean(item.inventoryKey);
+  });
+  visibleItems.forEach(item => {
     const row = document.createElement('div');
     row.className = 'rift-shop-item';
-    const label = document.createElement('span');
-    label.textContent = `${item.name} · ${item.cost} Rift Shards${item.description ? ` · ${item.description}` : ''}`;
+    if (item.type === 'weapon') {
+      const model = document.createElement('span');
+      model.className = `rift-item-model model-${item.model || 'sword'}`;
+      model.appendChild(riftCreateWeaponGraphic(item.model || 'sword'));
+      row.appendChild(model);
+    } else if (item.type === 'ability') {
+      const model = document.createElement('span');
+      model.className = `rift-item-model is-ability model-${item.model || 'nova'}`;
+      const symbols = { shield: '◉', damage: '✦', surge: '⏳', heal: '✚', stasis: '❄', winter: '❄', reality: '∞' };
+      model.textContent = symbols[item.abilityEffect] || '✧';
+      row.appendChild(model);
+    } else {
+      const model = document.createElement('span');
+      model.className = 'rift-item-model is-ability';
+      model.textContent = item.inventoryKey?.includes('luck') ? '☘' : '⚗';
+      row.appendChild(model);
+    }
+    const copy = document.createElement('span');
+    copy.className = 'rift-shop-item-copy';
+    const name = document.createElement('strong');
+    name.textContent = item.name;
+    const details = document.createElement('small');
+    details.textContent = `${item.description || ''}${item.type === 'weapon' || item.type === 'ability' ? ` · ${item.cost} Shards` : ` · ${item.cost} Shards each`}`;
+    copy.append(name, details);
     const buy = document.createElement('button');
     buy.className = 'btn';
     buy.type = 'button';
-    buy.dataset.riftBuy = item.key;
-    const equipped = item.type === 'weapon' && riftState.profile?.weapon === item.key;
-    buy.textContent = equipped ? 'EQUIPPED' : item.type === 'weapon' ? 'BUY · EQUIP' : 'BUY';
-    buy.disabled = equipped || (Number(riftState.profile?.shards) || 0) < Number(item.cost);
-    row.append(label, buy);
+    if (item.type === 'weapon' || item.type === 'ability') {
+      const ownedList = item.type === 'weapon' ? riftState.profile?.weapons : riftState.profile?.abilities;
+      const equippedKey = item.type === 'weapon' ? riftState.profile?.weapon : riftState.profile?.ability;
+      const owned = Array.isArray(ownedList) && ownedList.includes(item.key) || equippedKey === item.key;
+      const equipped = equippedKey === item.key;
+      buy.textContent = equipped ? 'EQUIPPED' : owned ? 'EQUIP' : 'BUY';
+      if (equipped) buy.disabled = true;
+      else if (owned) buy.dataset.riftEquip = item.key;
+      else buy.dataset.riftBuy = item.key;
+    } else {
+      buy.dataset.riftBuy = item.key;
+      buy.textContent = 'BUY';
+    }
+    buy.disabled ||= (Number(riftState.profile?.shards) || 0) < Number(item.cost) && buy.dataset.riftBuy !== undefined;
+    row.append(copy, buy);
     container.appendChild(row);
   });
+  if (!visibleItems.length) {
+    const note = document.createElement('p');
+    note.className = 'rift-shop-empty';
+    note.textContent = riftState.shopCategory === 'owner' ? 'Owner-only equipment.' : 'No items in this section yet.';
+    container.appendChild(note);
+  }
+}
+
+const RIFT_WEAPON_SHAPES = {
+  sword: 'M24 2 32 19 28 31 20 31 16 19Z',
+  crystal: 'M24 2 34 15 28 31 20 31 14 15Z',
+  greatsword: 'M24 1 36 15 31 32 17 32 12 15Z',
+  spear: 'M24 1 29 23 24 30 19 23Z',
+  scythe: 'M24 4C42 5 43 20 29 23 37 15 32 10 24 12Z',
+  bow: 'M17 3C37 10 37 38 17 45C29 32 29 16 17 3Z',
+  axe: 'M24 8 38 7 34 22 27 28 19 23 14 17Z',
+  staff: 'M21 7 27 7 27 42 21 42Z M24 2 30 8 24 14 18 8Z',
+  'twin-blades': 'M15 4 22 19 18 24 12 17Z M33 24 40 39 34 43 28 35Z',
+  hammer: 'M14 4H34L39 13 34 20H14L9 13Z M22 19H27V43H22Z',
+  trident: 'M23 13H27V44H23Z M23 3 19 13 16 3 12 5 18 20 32 20 38 5 34 3 31 13 27 3Z',
+  nova: 'M24 2 29 16 43 10 34 23 47 29 32 31 37 46 25 36 15 47 17 32 2 28 17 22 12 8Z',
+  singularity: 'M24 2C37 2 43 12 40 24 37 38 26 45 14 39 3 33 4 20 10 12 15 5 22 3 24 2Z'
+};
+
+function riftCreateWeaponGraphic(model) {
+  const namespace = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(namespace, 'svg');
+  svg.setAttribute('viewBox', '0 0 48 48');
+  svg.setAttribute('aria-hidden', 'true');
+  const blade = document.createElementNS(namespace, 'path');
+  blade.setAttribute('class', 'weapon-blade');
+  blade.setAttribute('d', RIFT_WEAPON_SHAPES[model] || RIFT_WEAPON_SHAPES.sword);
+  svg.appendChild(blade);
+  if (model !== 'bow') {
+    const hilt = document.createElementNS(namespace, 'path');
+    hilt.setAttribute('class', 'weapon-hilt');
+    hilt.setAttribute('d', 'M12 30H36L33 34H15Z');
+    const grip = document.createElementNS(namespace, 'path');
+    grip.setAttribute('class', 'weapon-grip');
+    grip.setAttribute('d', 'M22 33H26V46H22Z');
+    svg.append(hilt, grip);
+  } else {
+    const string = document.createElementNS(namespace, 'path');
+    string.setAttribute('class', 'weapon-detail');
+    string.setAttribute('d', 'M17 3 30 24 17 45');
+    svg.appendChild(string);
+  }
+  return svg;
+}
+
+function riftCreateAvatarWeapon(avatar, player) {
+  const weaponKey = player.weapon || (String(player.username || '').toLowerCase() === String(currentUser?.username || '').toLowerCase() ? riftState.profile?.weapon : null);
+  const weapon = riftState.shop.find(item => item.key === weaponKey);
+  const model = player.weaponModel || weapon?.model;
+  if (!model) return;
+  const icon = document.createElement('span');
+  icon.className = `rift-battle-weapon model-${model}`;
+  icon.appendChild(riftCreateWeaponGraphic(model));
+  avatar.appendChild(icon);
 }
 
 function riftCreateAvatar(player, { local = false, x = 50, y = 50 } = {}) {
@@ -1293,6 +1475,7 @@ function riftCreateAvatar(player, { local = false, x = 50, y = 50 } = {}) {
     label.appendChild(title);
   }
   avatar.appendChild(label);
+  riftCreateAvatarWeapon(avatar, player);
   return avatar;
 }
 
@@ -1346,6 +1529,56 @@ function riftRenderLobby() {
   }
 }
 
+function riftAppendChatMessage(message) {
+  const container = document.getElementById('rift-chat-messages');
+  if (!container || !message?.message) return;
+  container.querySelector('.rift-chat-empty')?.remove();
+  const row = document.createElement('div');
+  row.className = 'rift-chat-message';
+  const avatar = document.createElement('span');
+  avatar.className = 'rift-chat-avatar';
+  const playerProfile = message.profile || riftState.roster.find(player => String(player.username).toLowerCase() === String(message.username || '').toLowerCase())?.profile;
+  const avatarValue = playerProfile?.avatar || '🙂';
+  if (isProfileImageData(avatarValue)) {
+    const image = document.createElement('img');
+    image.src = avatarValue;
+    image.alt = '';
+    avatar.appendChild(image);
+  } else {
+    avatar.textContent = PROFILE_AVATARS.includes(avatarValue) ? avatarValue : '🙂';
+  }
+  avatar.setAttribute('aria-hidden', 'true');
+  const username = document.createElement('strong');
+  username.textContent = String(message.username || 'Player');
+  if (/^#[0-9a-f]{6}$/i.test(message.color || '')) row.style.setProperty('--rift-chat-color', message.color);
+  const content = document.createElement('span');
+  content.textContent = String(message.message).slice(0, 180);
+  const body = document.createElement('span');
+  body.className = 'rift-chat-message-body';
+  body.append(username, content);
+  const time = document.createElement('time');
+  const date = new Date(message.timestamp);
+  time.dateTime = Number.isNaN(date.getTime()) ? '' : date.toISOString();
+  time.textContent = Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  row.append(avatar, body, time);
+  container.appendChild(row);
+  while (container.children.length > 100) container.firstElementChild?.remove();
+  container.scrollTop = container.scrollHeight;
+}
+
+function riftRenderChatHistory(messages = []) {
+  const container = document.getElementById('rift-chat-messages');
+  if (!container) return;
+  container.replaceChildren();
+  messages.slice(-100).forEach(riftAppendChatMessage);
+  if (!container.children.length) {
+    const empty = document.createElement('p');
+    empty.className = 'rift-chat-empty';
+    empty.textContent = 'Be the first to say hello in the Rift.';
+    container.appendChild(empty);
+  }
+}
+
 function riftSetParty(partyId, party) {
   if (partyId && riftState.partyId && partyId !== riftState.partyId) return;
   if (party) {
@@ -1357,6 +1590,13 @@ function riftSetParty(partyId, party) {
   }
   const container = document.getElementById('rift-party-members');
   const hudParty = document.getElementById('rift-hud-party');
+  const createButton = document.getElementById('rift-party-create');
+  const leaveButton = document.getElementById('rift-party-leave');
+  const inviteButton = document.getElementById('rift-party-invite');
+  const isLeader = Boolean(party && party.leader === String(currentUser?.username || '').toLowerCase());
+  if (createButton) createButton.disabled = Boolean(party);
+  if (leaveButton) leaveButton.disabled = !party;
+  if (inviteButton) inviteButton.disabled = !isLeader || Number(party?.members?.length) >= 4;
   if (hudParty) hudParty.textContent = party?.members?.length ? `${party.members.length} in party` : 'Solo explorer';
   if (!container) return;
   container.replaceChildren();
@@ -1429,10 +1669,22 @@ function riftRenderBossState(battle) {
   const avatar = document.getElementById('rift-boss-avatar');
   const percent = Math.max(0, Math.min(100, battle.hp / battle.maxHp * 100));
   if (hpFill) hpFill.style.width = `${percent}%`;
-  if (hpLabel) hpLabel.textContent = `${Math.ceil(percent)}%`;
+  if (hpLabel) hpLabel.textContent = battle.isRaid
+    ? `${Math.max(0, Math.ceil(battle.hp)).toLocaleString()} / ${Math.ceil(battle.maxHp).toLocaleString()} HP · ${Math.ceil(percent)}%`
+    : `${Math.ceil(percent)}%`;
   if (phase) phase.textContent = `PHASE ${battle.phase}`;
   if (bossName) bossName.textContent = battle.name || 'Rift Boss';
   if (nameplate) nameplate.textContent = battle.name || 'RIFT BOSS';
+  if (avatar) {
+    avatar.style.setProperty('--rift-boss-color', battle.color || '#c4b5fd');
+    avatar.textContent = battle.avatar || '✦';
+    [...avatar.classList].filter(className => className.startsWith('boss-model-')).forEach(className => avatar.classList.remove(className));
+    avatar.classList.add(`boss-model-${String(battle.bossKey || '').replace(/[^a-z0-9-]/gi, '')}`);
+  }
+  if (battle.isRaid) {
+    riftState.raid = { ...riftState.raid, active: true, hp: battle.hp, maxHp: battle.maxHp, expiresAt: battle.expiresAt };
+    riftUpdateRaidCountdown();
+  }
   if (stateLabel) {
     const labels = { transition: 'PHASE SHIFT', telegraph: 'GET READY', attacking: battle.pattern || 'DODGE', stunned: 'STUNNED · ATTACK NOW' };
     stateLabel.textContent = labels[battle.state] || 'IN BATTLE';
@@ -1440,31 +1692,44 @@ function riftRenderBossState(battle) {
   avatar?.classList.toggle('is-stunned', battle.state === 'stunned');
 }
 
-function riftRenderBattlePlayers(players = []) {
+function riftRenderBattlePlayers(players = [], syncLocal = false) {
   const layer = document.getElementById('rift-battle-players');
   if (!layer) return;
-  layer.replaceChildren();
   const currentName = String(currentUser?.username || '').toLowerCase();
+  const visiblePlayers = new Set();
   players.forEach(player => {
     const isLocal = String(player.username).toLowerCase() === currentName;
+    const playerKey = String(player.username || '').toLowerCase();
+    visiblePlayers.add(playerKey);
     const position = {
       x: Number(player.x) || 50,
       y: Number(player.y) || 82
     };
     if (isLocal) {
-      riftState.battlePosition = position;
+      if (syncLocal) riftState.battlePosition = position;
       if (Number.isFinite(Number(player.health))) {
         riftState.battleHealth = Number(player.health);
+        riftState.abilityCooldownUntil = Number(player.abilityCooldownUntil) || 0;
         const health = document.getElementById('rift-player-hp-fill');
         if (health) health.style.width = `${riftState.battleHealth}%`;
         const label = document.getElementById('rift-player-health-label');
         if (label) label.textContent = `HEALTH · ${riftState.battleHealth}%`;
         document.getElementById('rift-attack-button')?.toggleAttribute('disabled', riftState.battleHealth <= 0);
+        riftUpdateAbilityButton();
       }
     }
-    const avatar = riftCreateAvatar(player, { local: isLocal, ...position });
+    let avatar = layer.querySelector(`[data-player-key="${CSS.escape(playerKey)}"]`);
+    if (!avatar) {
+      avatar = riftCreateAvatar(player, { local: isLocal, ...position });
+      layer.appendChild(avatar);
+    } else if (!isLocal || syncLocal) {
+      avatar.style.left = `${position.x}%`;
+      avatar.style.top = `${position.y}%`;
+    }
     avatar.classList.toggle('is-defeated', player.alive === false);
-    layer.appendChild(avatar);
+  });
+  layer.querySelectorAll('[data-player-key]').forEach(avatar => {
+    if (!visiblePlayers.has(avatar.dataset.playerKey)) avatar.remove();
   });
 }
 
@@ -1667,6 +1932,22 @@ function riftBindControls() {
     button.addEventListener('click', () => riftCloseNpcPanel(true));
   });
   document.getElementById('rift-convert-amount')?.addEventListener('input', riftUpdateConvertPreview);
+  document.getElementById('rift-shop-tabs')?.addEventListener('click', event => {
+    const tab = event.target.closest('[data-rift-shop-tab]');
+    if (!tab || tab.classList.contains('hidden')) return;
+    riftState.shopCategory = tab.dataset.riftShopTab;
+    riftRenderShop();
+  });
+  document.getElementById('rift-raid-join')?.addEventListener('click', () => {
+    if (window.emitRiftEvent?.('rift-raid-join')) showPopup('Joining the Riftbound Titan raid…');
+  });
+  document.getElementById('rift-chat-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const input = document.getElementById('rift-chat-input');
+    const message = input?.value.trim();
+    if (!message) return;
+    if (window.emitRiftEvent?.('rift-chat-send', { message: message.slice(0, 180) })) input.value = '';
+  });
   document.getElementById('rift-quest-list')?.addEventListener('click', async event => {
     const button = event.target.closest('[data-rift-quest-action]');
     if (!button || button.disabled) return;
@@ -1727,6 +2008,7 @@ function riftBindControls() {
     if (riftState.battle && riftState.battleHealth > 0) window.emitRiftEvent?.('rift-boss-attack', { battleId: riftState.battle.battleId });
   });
   document.getElementById('rift-dash-button')?.addEventListener('click', riftDash);
+  document.getElementById('rift-ability-button')?.addEventListener('click', riftUseAbility);
   document.querySelectorAll('[data-rift-boss]').forEach(button => {
     button.addEventListener('click', () => {
       if (!window.emitRiftEvent?.('rift-boss-start', { bossKey: button.dataset.riftBoss })) return;
@@ -1769,15 +2051,19 @@ function riftBindControls() {
     });
   });
   document.getElementById('rift-shop-items')?.addEventListener('click', async event => {
-    const button = event.target.closest('[data-rift-buy]');
+    const button = event.target.closest('[data-rift-buy],[data-rift-equip]');
     if (!button) return;
     try {
-      const response = await handleAPI('/api/rift/shop/buy', { method: 'POST', body: { item: button.dataset.riftBuy } });
-      if (!response.success || !response.profile) throw new Error(response.error || 'Unable to buy this item.');
+      const shouldEquip = Boolean(button.dataset.riftEquip);
+      const response = await handleAPI(shouldEquip ? '/api/rift/shop/equip' : '/api/rift/shop/buy', {
+        method: 'POST',
+        body: { item: button.dataset.riftEquip || button.dataset.riftBuy }
+      });
+      if (!response.success || !response.profile) throw new Error(response.error || (shouldEquip ? 'Unable to equip this item.' : 'Unable to buy this item.'));
       riftState.profile = response.profile;
       if (response.user) updateUI(response.user);
       riftRenderProfile();
-      showPopup(`Purchased ${response.item}.`);
+      showPopup(`${shouldEquip ? 'Equipped' : 'Purchased'} ${response.item}.`);
     } catch (error) {
       showPopup(error.message, 'error');
     }
@@ -1812,6 +2098,11 @@ function riftBindControls() {
       riftDash();
       return;
     }
+    if (key === 'f' && riftState.battle && riftState.battleHealth > 0 && !event.repeat) {
+      event.preventDefault();
+      riftUseAbility();
+      return;
+    }
     if (key === 'e' && !riftState.battle) {
       event.preventDefault();
       const nearest = Object.keys(RIFT_NPC_POSITIONS).find(name => riftCanTalkToNpc(name));
@@ -1844,15 +2135,17 @@ function riftBindControls() {
   });
   window.addEventListener('rift:rift-position-correction', event => {
     if (!Number.isFinite(Number(event.detail?.x)) || !Number.isFinite(Number(event.detail?.y))) return;
-    riftState.position = { x: Number(event.detail.x), y: Number(event.detail.y) };
-    const localKey = CSS.escape(String(currentUser?.username || '').toLowerCase());
-    const avatar = document.querySelector(`#rift-player-list [data-player-key="${localKey}"]`);
-    if (avatar) {
-      avatar.style.left = `${riftState.position.x}%`;
-      avatar.style.top = `${riftState.position.y}%`;
+    if (riftState.battle) return;
+    const correction = { x: Number(event.detail.x), y: Number(event.detail.y) };
+    const error = Math.hypot(correction.x - riftState.position.x, correction.y - riftState.position.y);
+    if (error > 6) {
+      riftState.position = correction;
+      riftState.velocity = { x: 0, y: 0 };
+      riftState.serverCorrection = null;
     } else {
-      riftRenderLobby();
+      riftState.serverCorrection = correction;
     }
+    riftState.positionSynced = true;
     riftUpdateNpcProximity();
   });
   window.addEventListener('rift:rift-player-moved', event => {
@@ -1867,6 +2160,10 @@ function riftBindControls() {
     avatar.style.left = `${player.x}%`;
     avatar.style.top = `${player.y}%`;
   });
+  window.addEventListener('rift:rift-chat-history', event => riftRenderChatHistory(Array.isArray(event.detail) ? event.detail : []));
+  window.addEventListener('rift:rift-chat-message', event => riftAppendChatMessage(event.detail));
+  window.addEventListener('rift:rift-chat-error', event => showPopup(event.detail?.error || 'Rift chat could not send that message.', 'error'));
+  window.addEventListener('rift:rift-raid-state', event => riftRenderRaid(event.detail));
   window.addEventListener('rift:rift-party-state', event => riftSetParty(event.detail?.partyId, event.detail?.party));
   window.addEventListener('rift:rift-party-invite', event => {
     const invite = event.detail;
@@ -1885,6 +2182,9 @@ function riftBindControls() {
     const local = battle.party?.find(player => String(player.username).toLowerCase() === localName);
     riftState.battlePosition = { x: Number(local?.x) || 50, y: Number(local?.y) || 82 };
     riftState.battleHealth = 100;
+    riftState.abilityCooldownUntil = 0;
+    riftState.velocity = { x: 0, y: 0 };
+    riftState.serverCorrection = null;
     riftState.lastPatternPulse = 0;
     riftDashUntil = 0;
     riftDashCooldownUntil = 0;
@@ -1894,13 +2194,13 @@ function riftBindControls() {
     const healthLabel = document.getElementById('rift-player-health-label');
     if (healthLabel) healthLabel.textContent = 'HEALTH · 100%';
     document.getElementById('rift-attack-button')?.removeAttribute('disabled');
-    document.getElementById('rift-boss-avatar')?.classList.toggle('is-finn', battle.bossKey.includes('finn'));
-    document.getElementById('rift-boss-avatar')?.classList.toggle('is-angel', battle.bossKey === 'rift-angel');
     document.getElementById('rift-boss-arena')?.classList.remove('hidden');
     document.getElementById('rift-result')?.classList.add('hidden');
     riftCloseNpcPanel();
     riftRenderBossState(battle);
-    riftRenderBattlePlayers(battle.party || []);
+    document.getElementById('rift-battle-players')?.replaceChildren();
+    riftRenderBattlePlayers(battle.party || [], true);
+    riftUpdateAbilityButton();
   });
   window.addEventListener('rift:rift-boss-state', event => riftRenderBossState(event.detail));
   window.addEventListener('rift:rift-boss-party-state', event => {
@@ -1911,6 +2211,20 @@ function riftBindControls() {
     if (player) {
       player.style.left = `${Math.max(5, Math.min(95, Number(event.detail.x) || 50))}%`;
       player.style.top = `${Math.max(5, Math.min(95, Number(event.detail.y) || 82))}%`;
+    }
+  });
+  window.addEventListener('rift:rift-boss-position-correction', event => {
+    if (event.detail?.battleId !== riftState.battle?.battleId) return;
+    const x = Number(event.detail?.x);
+    const y = Number(event.detail?.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const target = riftState.battlePosition;
+    if (Math.hypot(target.x - x, target.y - y) > 6) {
+      riftState.battlePosition = { x, y };
+      riftState.velocity = { x: 0, y: 0 };
+      riftState.serverCorrection = null;
+    } else {
+      riftState.serverCorrection = { x, y };
     }
   });
   window.addEventListener('rift:rift-boss-dashed', event => {
@@ -1981,6 +2295,28 @@ function riftBindControls() {
     }
     if (warning) warning.textContent = `-${event.detail?.damage || 0} DAMAGE · ${event.detail?.hitsRemaining || 0} HITS LEFT`;
   });
+  window.addEventListener('rift:rift-boss-ability-used', event => {
+    const abilityUse = event.detail;
+    if (abilityUse?.battleId !== riftState.battle?.battleId) return;
+    const currentName = String(currentUser?.username || '').toLowerCase();
+    if (String(abilityUse.username || '').toLowerCase() === currentName) {
+      riftState.abilityCooldownUntil = Number(abilityUse.cooldownUntil) || 0;
+    }
+    const warning = document.getElementById('rift-arena-warning');
+    if (warning) warning.textContent = abilityUse.damage
+      ? `${String(abilityUse.abilityKey || 'ABILITY').replaceAll('-', ' ').toUpperCase()} · ${Number(abilityUse.damage).toLocaleString()} DAMAGE`
+      : `${String(abilityUse.abilityKey || 'ABILITY').replaceAll('-', ' ').toUpperCase()} ACTIVATED`;
+    const battlefield = document.getElementById('rift-battlefield');
+    if (battlefield) {
+      const flash = document.createElement('span');
+      const colors = { shield: '#67e8f9', damage: '#c084fc', surge: '#fbbf24', heal: '#4ade80', stasis: '#a5b4fc', winter: '#bae6fd', reality: '#fbbf24' };
+      flash.className = 'rift-ability-flash';
+      flash.style.setProperty('--ability-color', colors[abilityUse.effect] || '#67e8f9');
+      battlefield.appendChild(flash);
+      setTimeout(() => flash.remove(), 750);
+    }
+    riftUpdateAbilityButton();
+  });
   window.addEventListener('rift:rift-boss-ended', event => {
     const result = event.detail;
     if (result?.success) {
@@ -1991,7 +2327,9 @@ function riftBindControls() {
     } else if (riftState.battle) {
       riftState.battle = null;
       riftClearProjectiles();
-      riftShowResult(false, 'The party was defeated or left the encounter. Regroup and try again.');
+      riftShowResult(false, result.expired
+        ? 'The ten-minute raid window ended. The Riftbound Titan will return at the next hourly opening.'
+        : 'The party was defeated or left the encounter. Regroup and try again.');
     }
   });
   window.addEventListener('rift:rift-boss-retreated', () => {
@@ -2017,6 +2355,8 @@ function riftMovementFrame(timestamp) {
     return;
   }
   const battlefield = document.getElementById('rift-battlefield');
+  const elapsed = Math.min(0.05, Math.max(0, (timestamp - (riftState.lastFrameAt || timestamp)) / 1000));
+  riftState.lastFrameAt = timestamp;
   const inputDirection = {
     x: Number(riftHeldKeys.has('d') || riftHeldKeys.has('arrowright')) - Number(riftHeldKeys.has('a') || riftHeldKeys.has('arrowleft')),
     y: Number(riftHeldKeys.has('s') || riftHeldKeys.has('arrowdown')) - Number(riftHeldKeys.has('w') || riftHeldKeys.has('arrowup'))
@@ -2029,36 +2369,49 @@ function riftMovementFrame(timestamp) {
     riftLastMoveDirection = { x: inputDirection.x / length, y: inputDirection.y / length };
   }
   riftUpdateDashButton(timestamp);
-  if (gameState.currentDimension === 'rift-realm' && (direction.x || direction.y) && (!riftState.battle || riftState.battleHealth > 0)) {
-    const target = movingInBattle ? riftState.battlePosition : riftState.position;
-    const profile = riftState.profile;
-    const speedMultiplier = profile?.buff && Number(profile.buff.endsAt) > Date.now() ? Math.min(99, Number(profile.buff.speedMultiplier) || 1) : 1;
-    const speed = Math.min(99, Math.min(99, 18 + Math.min(99, Number(profile?.stats?.speed) || 0) * 2.5) * speedMultiplier * (dashing ? 3.5 : 1));
-    const elapsed = Math.min(50, Math.max(0, timestamp - (riftState.lastFrameAt || timestamp)));
-    riftState.lastFrameAt = timestamp;
-    const magnitude = Math.hypot(direction.x, direction.y) || 1;
-    target.x = Math.max(5, Math.min(95, target.x + direction.x / magnitude * speed * elapsed / 1000));
-    target.y = Math.max(5, Math.min(95, target.y + direction.y / magnitude * speed * elapsed / 1000));
-    if (!movingInBattle) riftState.positionSynced = true;
-    const layer = movingInBattle ? document.getElementById('rift-battle-players') : document.getElementById('rift-player-list');
-    const avatar = layer?.querySelector(`[data-player-key="${CSS.escape(String(currentUser?.username || '').toLowerCase())}"]`);
-    if (avatar) {
-      avatar.style.left = `${target.x}%`;
-      avatar.style.top = `${target.y}%`;
-    }
-    if (timestamp - riftLastMoveSentAt >= 50) {
-      riftLastMoveSentAt = timestamp;
-      window.emitRiftEvent?.(movingInBattle ? 'rift-boss-move' : 'rift-move', {
-        ...(movingInBattle ? { battleId: riftState.battle.battleId } : {}),
-        x: target.x,
-        y: target.y
-      });
-    }
-    if (!movingInBattle) riftUpdateNpcProximity();
-  } else {
-    riftState.lastFrameAt = timestamp;
-    if (!riftState.battle) riftUpdateNpcProximity();
+  const target = movingInBattle ? riftState.battlePosition : riftState.position;
+  const profile = riftState.profile;
+  const speedMultiplier = profile?.buff && Number(profile.buff.endsAt) > Date.now() ? Math.min(99, Number(profile.buff.speedMultiplier) || 1) : 1;
+  const baseSpeed = Math.min(99, (18 + Math.min(99, Number(profile?.stats?.speed) || 0) * 2.5) * speedMultiplier);
+  const alive = !riftState.battle || riftState.battleHealth > 0;
+  const magnitude = Math.hypot(direction.x, direction.y) || 1;
+  const desiredSpeed = direction.x || direction.y ? Math.min(99, baseSpeed * (dashing ? 3.5 : 1)) : 0;
+  const desiredVelocity = alive
+    ? { x: direction.x / magnitude * desiredSpeed, y: direction.y / magnitude * desiredSpeed }
+    : { x: 0, y: 0 };
+  const easing = 1 - Math.exp(-(desiredSpeed > 0 ? 24 : 18) * elapsed);
+  riftState.velocity.x += (desiredVelocity.x - riftState.velocity.x) * easing;
+  riftState.velocity.y += (desiredVelocity.y - riftState.velocity.y) * easing;
+  if (Math.hypot(riftState.velocity.x, riftState.velocity.y) < 0.025) riftState.velocity = { x: 0, y: 0 };
+  target.x = Math.max(5, Math.min(95, target.x + riftState.velocity.x * elapsed));
+  target.y = Math.max(5, Math.min(95, target.y + riftState.velocity.y * elapsed));
+  if (riftState.serverCorrection) {
+    const correction = riftState.serverCorrection;
+    const correctionBlend = 1 - Math.exp(-10 * elapsed);
+    target.x += (correction.x - target.x) * correctionBlend;
+    target.y += (correction.y - target.y) * correctionBlend;
+    if (Math.hypot(correction.x - target.x, correction.y - target.y) < 0.08) riftState.serverCorrection = null;
   }
+  const moving = Math.hypot(riftState.velocity.x, riftState.velocity.y) > 0.01;
+  if (!movingInBattle && (moving || riftState.serverCorrection)) riftState.positionSynced = true;
+  const layer = movingInBattle ? document.getElementById('rift-battle-players') : document.getElementById('rift-player-list');
+  const avatar = layer?.querySelector(`[data-player-key="${CSS.escape(String(currentUser?.username || '').toLowerCase())}"]`);
+  if (avatar) {
+    avatar.style.left = `${target.x}%`;
+    avatar.style.top = `${target.y}%`;
+  }
+  const sendInterval = moving ? 50 : 250;
+  if (timestamp - riftLastMoveSentAt >= sendInterval) {
+    riftLastMoveSentAt = timestamp;
+    window.emitRiftEvent?.(movingInBattle ? 'rift-boss-move' : 'rift-move', {
+      ...(movingInBattle ? { battleId: riftState.battle.battleId } : {}),
+      x: target.x,
+      y: target.y
+    });
+  }
+  if (!movingInBattle) riftUpdateNpcProximity();
+  riftUpdateRaidCountdown();
+  riftUpdateAbilityButton();
   riftMoveFrame = requestAnimationFrame(riftMovementFrame);
 }
 
