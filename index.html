@@ -7327,13 +7327,24 @@
         .rift-player-avatar.is-facing-left > .rift-battle-weapon { right: auto; left: -14px; transform: scaleX(-1) rotate(38deg); }
         .rift-force-raid-button { width: 100%; min-height: 38px; margin-top: 8px; border-color: rgba(251,191,36,.62) !important; background: linear-gradient(110deg,rgba(146,64,14,.62),rgba(120,53,15,.3)) !important; color: #fde68a !important; font-weight: 900; }
         .rift-force-raid-button:hover { box-shadow: 0 0 18px rgba(251,191,36,.18); }
+        .rift-ability-flash.is-reality-break { z-index: 12; display: grid; align-content: center; justify-items: center; gap: 5px; width: min(92vw,720px); height: auto; aspect-ratio: 1; overflow: visible; border: 0; border-radius: 50%; background: radial-gradient(circle,rgba(255,255,255,.92) 0 1%,rgba(253,230,138,.82) 3%,rgba(239,68,68,.55) 12%,rgba(126,34,206,.3) 34%,transparent 68%),repeating-conic-gradient(from 6deg,rgba(255,255,255,.7) 0 1deg,transparent 1.5deg 16deg); box-shadow: none; animation: riftRealityBreakBlast 1.8s cubic-bezier(.16,.75,.22,1) forwards; }
+        .rift-ability-flash.is-reality-break::before { position: absolute; inset: 14%; border: 3px solid rgba(255,255,255,.92); border-radius: 46% 54% 50% 50%; box-shadow: 0 0 22px #fff,0 0 52px #fbbf24,inset 0 0 28px rgba(255,255,255,.6); content: ''; animation: riftRealityBreakFracture 1.8s ease-out forwards; }
+        .rift-ability-flash.is-reality-break::after { position: absolute; inset: -5%; border: 1px solid rgba(253,230,138,.88); border-radius: 50%; background: repeating-conic-gradient(from 22deg,transparent 0 12deg,rgba(248,113,113,.65) 12.5deg 13deg,transparent 13.5deg 30deg); content: ''; animation: riftRealityBreakFracture 1.8s ease-out reverse forwards; }
+        .rift-reality-break-title,.rift-reality-break-damage { position: relative; z-index: 1; margin: 0; color: #fff; font-family: 'Orbitron',sans-serif; font-weight: 900; text-align: center; text-shadow: 0 2px 6px #450a0a,0 0 18px #fef08a,0 0 36px #ef4444; }
+        .rift-reality-break-title { font-size: 1.35rem; letter-spacing: .12em; }
+        .rift-reality-break-damage { color: #fef3c7; font-size: 2.35rem; }
+        @keyframes riftRealityBreakBlast { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.12) rotate(-12deg); } 12% { opacity: 1; } 42% { opacity: 1; transform: translate(-50%,-50%) scale(1) rotate(3deg); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.14) rotate(0); } }
+        @keyframes riftRealityBreakFracture { 0% { opacity: 0; transform: rotate(0) scale(.25); } 18% { opacity: 1; } 100% { opacity: 0; transform: rotate(105deg) scale(1.16); } }
         @media (max-width: 700px) {
             .rift-player-avatar { width: 24px; height: 24px; }
             .rift-player-avatar.is-local { width: 29px; height: 29px; }
             .rift-battle-players .rift-player-avatar { width: 23px; height: 23px; }
             .rift-battle-weapon { right: -12px; bottom: -9px; width: 24px; height: 24px; }
             .rift-player-avatar.is-facing-left > .rift-battle-weapon { left: -12px; }
+            .rift-reality-break-title { font-size: .9rem; }
+            .rift-reality-break-damage { font-size: 1.6rem; }
         }
+        @media (prefers-reduced-motion: reduce) { .rift-ability-flash.is-reality-break,.rift-ability-flash.is-reality-break::before,.rift-ability-flash.is-reality-break::after { animation-duration: .01ms !important; } }
     </style>
 </head>
 <body>
