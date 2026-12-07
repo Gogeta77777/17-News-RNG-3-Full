@@ -312,6 +312,8 @@ const RIFT_BOSSES = {
   }
 };
 
+const RIFT_LEVEL_SCALED_BOSSES = new Set(['moon-eater', 'mirror-witch', 'rift-hydra']);
+
 const RIFT_QUESTS = [
   { id: 'moth-signal', npc: 'quest-keeper', title: 'The Lost Signal', description: 'Defeat any Rift boss to recover the signal crystal.', bossKey: null, shards: 5, xp: 90 },
   { id: 'warden-seal', npc: 'quest-keeper', title: 'A Warden’s Seal', description: 'Defeat The Rift Warden and bring back its seal.', bossKey: 'rift-warden', shards: 9, xp: 150 },
@@ -385,6 +387,30 @@ function getRiftProfile(user) {
       : null,
     buff
   };
+}
+
+function getRiftBossStartingHealth(bossKey, users) {
+  const boss = RIFT_BOSSES[bossKey];
+  if (!boss || !RIFT_LEVEL_SCALED_BOSSES.has(bossKey)) return boss?.maxHp || 1;
+
+  let highestLevel = 1;
+  let strongestHit = 0;
+  for (const user of users) {
+    if (!user) continue;
+    const profile = getRiftProfile(user);
+    const items = normalizeRecord(user.items);
+    const weapon = RIFT_SHOP_ITEMS[items.rift_weapon];
+    const buff = normalizeRecord(items.rift_buff);
+    const damageMultiplier = Number(buff.endsAt) > Date.now()
+      ? Math.min(99, Math.max(1, Number(buff.damageMultiplier) || 1))
+      : 1;
+    const weaponMultiplier = weapon?.type === 'weapon' ? Number(weapon.damageMultiplier) || 1 : 1;
+    highestLevel = Math.max(highestLevel, Math.min(99, profile.level));
+    strongestHit = Math.max(strongestHit, Math.round((55 + profile.stats.damage * 12) * Math.min(99, damageMultiplier * weaponMultiplier * 2.5)));
+  }
+
+  const levelScaledHealth = boss.maxHp * (1 + (highestLevel - 1) * 0.75);
+  return Math.ceil(Math.max(levelScaledHealth, strongestHit * 2 + 1));
 }
 
 function getRiftQuestState(user) {
@@ -5164,6 +5190,23 @@ io.on('connection', async (socket) => {
     broadcastRiftRaid();
   });
 
+  socket.on('rift-raid-force-start', async () => {
+    if (!socket.data.riftJoined || !socketUsername || socket.data.isBanned) return;
+    const user = await findUser(socketUsername);
+    if (!isAdministratorUser(user)) {
+      socket.emit('rift-error', { error: 'Only the owner can force-start a Rift raid.' });
+      return;
+    }
+    if (riftRaid?.active) {
+      socket.emit('rift-error', { error: 'A Rift raid is already active. Join it from the raid banner.' });
+      return;
+    }
+    const now = Date.now();
+    nextRiftRaidAt = now + RIFT_RAID_INTERVAL_MS;
+    const battle = startRiftRaid(now);
+    socket.emit('rift-raid-forced', { battleId: battle.id });
+  });
+
   socket.on('rift-boss-start', async data => {
     if (!socket.data.riftJoined || !socketUsername || socket.data.isBanned) return;
     const user = await findUser(socketUsername);
@@ -5200,11 +5243,21 @@ io.on('connection', async (socket) => {
       socket.emit('rift-error', { error: 'Your party is already fighting a Rift boss.' });
       return;
     }
+    const memberUsers = await Promise.all(members.map(key => {
+      const member = riftLobbyPlayers.get(key);
+      return findUser(member?.username || key);
+    }));
+    memberUsers.forEach((memberUser, index) => {
+      if (memberUser && riftLobbyPlayers.has(members[index])) {
+        riftLobbyPlayers.get(members[index]).riftLevel = getRiftProfile(memberUser).level;
+      }
+    });
+    const maxHp = getRiftBossStartingHealth(bossKey, memberUsers);
     const id = `rift-battle-${nextRiftBattleId++}`;
     const room = `rift-battle:${id}`;
     const now = Date.now();
     const battle = {
-      id, room, partyId: partyId || `solo:${usernameKey}`, bossKey, hp: boss.maxHp, maxHp: boss.maxHp,
+      id, room, partyId: partyId || `solo:${usernameKey}`, bossKey, hp: maxHp, maxHp,
       members, memberUsernames: new Map(members.map(key => [key, riftLobbyPlayers.get(key).username])),
       positions: new Map(members.map((key, index) => [key, { x: 50 + (index - (members.length - 1) / 2) * 7, y: 82 }])),
       playerHealth: new Map(members.map(key => [key, 100])),
