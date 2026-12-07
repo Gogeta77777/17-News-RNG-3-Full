@@ -1392,6 +1392,14 @@ function riftRenderShop() {
     note.textContent = riftState.shopCategory === 'owner' ? 'Owner-only equipment.' : 'No items in this section yet.';
     container.appendChild(note);
   }
+  if (riftState.shopCategory === 'owner' && hasOwnerItems) {
+    const forceRaid = document.createElement('button');
+    forceRaid.className = 'btn rift-force-raid-button';
+    forceRaid.type = 'button';
+    forceRaid.dataset.riftForceRaid = 'true';
+    forceRaid.textContent = 'FORCE-START WORLD RAID';
+    container.appendChild(forceRaid);
+  }
 }
 
 const RIFT_WEAPON_SHAPES = {
@@ -1447,9 +1455,16 @@ function riftCreateAvatarWeapon(avatar, player) {
   avatar.appendChild(icon);
 }
 
+function riftSetAvatarFacing(avatar, deltaX) {
+  if (!avatar || Math.abs(deltaX) < 0.001) return;
+  avatar.classList.toggle('is-facing-left', deltaX < 0);
+  avatar.classList.toggle('is-facing-right', deltaX > 0);
+}
+
 function riftCreateAvatar(player, { local = false, x = 50, y = 50 } = {}) {
   const avatar = document.createElement('div');
   avatar.className = `rift-player-avatar${local ? ' is-local' : ''}`;
+  avatar.classList.add('is-facing-right');
   avatar.dataset.playerKey = String(player.username || '').toLowerCase();
   avatar.style.left = `${x}%`;
   avatar.style.top = `${y}%`;
@@ -1723,6 +1738,7 @@ function riftRenderBattlePlayers(players = [], syncLocal = false) {
       avatar = riftCreateAvatar(player, { local: isLocal, ...position });
       layer.appendChild(avatar);
     } else if (!isLocal || syncLocal) {
+      riftSetAvatarFacing(avatar, position.x - (Number.parseFloat(avatar.style.left) || 50));
       avatar.style.left = `${position.x}%`;
       avatar.style.top = `${position.y}%`;
     }
@@ -1941,6 +1957,10 @@ function riftBindControls() {
   document.getElementById('rift-raid-join')?.addEventListener('click', () => {
     if (window.emitRiftEvent?.('rift-raid-join')) showPopup('Joining the Riftbound Titan raid…');
   });
+  document.getElementById('rift-shop-items')?.addEventListener('click', event => {
+    const button = event.target.closest('[data-rift-force-raid]');
+    if (button && window.emitRiftEvent?.('rift-raid-force-start')) showPopup('Requesting a forced Rift raid…');
+  });
   document.getElementById('rift-chat-form')?.addEventListener('submit', event => {
     event.preventDefault();
     const input = document.getElementById('rift-chat-input');
@@ -2152,11 +2172,13 @@ function riftBindControls() {
     const username = String(event.detail?.username || '');
     const player = riftState.roster.find(entry => String(entry.username).toLowerCase() === username.toLowerCase());
     if (!player || !Number.isFinite(Number(event.detail?.x)) || !Number.isFinite(Number(event.detail?.y))) return;
+    const deltaX = Number(event.detail.x) - player.x;
     player.x = Number(event.detail.x);
     player.y = Number(event.detail.y);
     const key = CSS.escape(username.toLowerCase());
     const avatar = document.querySelector(`#rift-player-list [data-player-key="${key}"]`);
     if (!avatar) return;
+    riftSetAvatarFacing(avatar, deltaX);
     avatar.style.left = `${player.x}%`;
     avatar.style.top = `${player.y}%`;
   });
@@ -2164,6 +2186,7 @@ function riftBindControls() {
   window.addEventListener('rift:rift-chat-message', event => riftAppendChatMessage(event.detail));
   window.addEventListener('rift:rift-chat-error', event => showPopup(event.detail?.error || 'Rift chat could not send that message.', 'error'));
   window.addEventListener('rift:rift-raid-state', event => riftRenderRaid(event.detail));
+  window.addEventListener('rift:rift-raid-forced', () => showPopup('The Riftbound Titan raid has been summoned.', 'success'));
   window.addEventListener('rift:rift-party-state', event => riftSetParty(event.detail?.partyId, event.detail?.party));
   window.addEventListener('rift:rift-party-invite', event => {
     const invite = event.detail;
@@ -2209,7 +2232,9 @@ function riftBindControls() {
   window.addEventListener('rift:rift-boss-player-moved', event => {
     const player = document.querySelector(`#rift-battle-players [data-player-key="${CSS.escape(String(event.detail?.username || '').toLowerCase())}"]`);
     if (player) {
-      player.style.left = `${Math.max(5, Math.min(95, Number(event.detail.x) || 50))}%`;
+      const x = Math.max(5, Math.min(95, Number(event.detail.x) || 50));
+      riftSetAvatarFacing(player, x - (Number.parseFloat(player.style.left) || 50));
+      player.style.left = `${x}%`;
       player.style.top = `${Math.max(5, Math.min(95, Number(event.detail.y) || 82))}%`;
     }
   });
@@ -2370,6 +2395,7 @@ function riftMovementFrame(timestamp) {
   }
   riftUpdateDashButton(timestamp);
   const target = movingInBattle ? riftState.battlePosition : riftState.position;
+  const previousX = target.x;
   const profile = riftState.profile;
   const speedMultiplier = profile?.buff && Number(profile.buff.endsAt) > Date.now() ? Math.min(99, Number(profile.buff.speedMultiplier) || 1) : 1;
   const baseSpeed = Math.min(99, (18 + Math.min(99, Number(profile?.stats?.speed) || 0) * 2.5) * speedMultiplier);
@@ -2397,6 +2423,7 @@ function riftMovementFrame(timestamp) {
   const layer = movingInBattle ? document.getElementById('rift-battle-players') : document.getElementById('rift-player-list');
   const avatar = layer?.querySelector(`[data-player-key="${CSS.escape(String(currentUser?.username || '').toLowerCase())}"]`);
   if (avatar) {
+    riftSetAvatarFacing(avatar, target.x - previousX);
     avatar.style.left = `${target.x}%`;
     avatar.style.top = `${target.y}%`;
   }
