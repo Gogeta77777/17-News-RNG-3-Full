@@ -83,8 +83,13 @@ const riftParties = new Map();
 const riftPartyByUsername = new Map();
 const riftBossBattles = new Map();
 const riftEconomyInFlight = new Set();
+const riftChatMessages = [];
 let nextRiftPartyId = 1;
 let nextRiftBattleId = 1;
+const RIFT_RAID_INTERVAL_MS = 60 * 60 * 1000;
+const RIFT_RAID_DURATION_MS = 10 * 60 * 1000;
+let nextRiftRaidAt = (Math.floor(Date.now() / RIFT_RAID_INTERVAL_MS) + 1) * RIFT_RAID_INTERVAL_MS;
+let riftRaid = null;
 const playtimeLastTick = new Map();
 const playtimeWritesInFlight = new Set();
 const inboxClaimsInFlight = new Set();
@@ -186,6 +191,124 @@ const RIFT_BOSSES = {
     attackPeriodMs: [1300, 1100, 900],
     stunMs: 4000,
     patterns: [['CHRONO RINGS', 'CROSSRIFT VOLLEY'], ['CHRONO RINGS', 'RIFT RAIN'], ['CHRONO RINGS', 'FRACTURE BURST']]
+  },
+  'glass-seraph': {
+    name: 'Glass Seraph',
+    avatar: '🪽',
+    color: '#67e8f9',
+    maxHp: 2100,
+    shards: 24,
+    xp: 380,
+    telegraphMs: [2100, 1800, 1500],
+    attackMs: [5400, 5900, 6400],
+    attackPeriodMs: [1350, 1150, 950],
+    stunMs: 3900,
+    patterns: [['SHARD RAIN', 'LIGHT SPEARS'], ['SHARD RAIN', 'PRISM LATTICE'], ['SHARD RAIN', 'CELESTIAL SPIRAL']]
+  },
+  'hollow-leviathan': {
+    name: 'Hollow Leviathan',
+    avatar: '🐋',
+    color: '#38bdf8',
+    maxHp: 2400,
+    shards: 28,
+    xp: 440,
+    telegraphMs: [2100, 1800, 1500],
+    attackMs: [5500, 6000, 6500],
+    attackPeriodMs: [1300, 1100, 900],
+    stunMs: 3800,
+    patterns: [['TIDAL ARC', 'RIFT RAIN'], ['TIDAL ARC', 'VOID CROSSES'], ['TIDAL ARC', 'SPIRAL COLLAPSE']]
+  },
+  'thorn-matriarch': {
+    name: 'Thorn Matriarch',
+    avatar: '🌿',
+    color: '#4ade80',
+    maxHp: 2600,
+    shards: 30,
+    xp: 480,
+    telegraphMs: [2000, 1750, 1450],
+    attackMs: [5600, 6100, 6600],
+    attackPeriodMs: [1300, 1080, 900],
+    stunMs: 3700,
+    patterns: [['MIRROR MINEFIELD', 'WARDEN WALL'], ['MIRROR MINEFIELD', 'STAG CHARGE'], ['MIRROR MINEFIELD', 'FRACTURE BURST']]
+  },
+  'storm-revenant': {
+    name: 'Storm Revenant',
+    avatar: '🌩️',
+    color: '#818cf8',
+    maxHp: 2850,
+    shards: 34,
+    xp: 520,
+    telegraphMs: [1950, 1700, 1400],
+    attackMs: [5700, 6200, 6700],
+    attackPeriodMs: [1250, 1050, 850],
+    stunMs: 3600,
+    patterns: [['COMET LANE', 'CROSSRIFT VOLLEY'], ['COMET LANE', 'HALO NOVA'], ['COMET LANE', 'VOID CROSSES']]
+  },
+  'ashen-knight': {
+    name: 'Ashen Knight',
+    avatar: '⚔️',
+    color: '#f97316',
+    maxHp: 3150,
+    shards: 38,
+    xp: 580,
+    telegraphMs: [1900, 1650, 1350],
+    attackMs: [5800, 6300, 6800],
+    attackPeriodMs: [1220, 1020, 820],
+    stunMs: 3500,
+    patterns: [['PHANTOM SWEEP', 'EMBER BURST'], ['PHANTOM SWEEP', 'RIFT SWEEP'], ['PHANTOM SWEEP', 'CHRONO RINGS']]
+  },
+  'moon-eater': {
+    name: 'Moon Eater',
+    avatar: '🌑',
+    color: '#c084fc',
+    maxHp: 3500,
+    shards: 42,
+    xp: 640,
+    telegraphMs: [1850, 1600, 1300],
+    attackMs: [5900, 6400, 6900],
+    attackPeriodMs: [1200, 1000, 800],
+    stunMs: 3400,
+    patterns: [['ORBITAL PULSES', 'VOID RAIN'], ['ORBITAL PULSES', 'SPIRAL COLLAPSE'], ['ORBITAL PULSES', 'HALO NOVA']]
+  },
+  'mirror-witch': {
+    name: 'Mirror Witch',
+    avatar: '🪞',
+    color: '#f0abfc',
+    maxHp: 3900,
+    shards: 48,
+    xp: 720,
+    telegraphMs: [1800, 1550, 1250],
+    attackMs: [6000, 6500, 7000],
+    attackPeriodMs: [1180, 980, 780],
+    stunMs: 3300,
+    patterns: [['MIRROR MINEFIELD', 'LIGHT SPEARS'], ['MIRROR MINEFIELD', 'PRISM LATTICE'], ['MIRROR MINEFIELD', 'CELESTIAL SPIRAL']]
+  },
+  'rift-hydra': {
+    name: 'Rift Hydra',
+    avatar: '🐲',
+    color: '#f43f5e',
+    maxHp: 4500,
+    shards: 55,
+    xp: 820,
+    telegraphMs: [1750, 1500, 1200],
+    attackMs: [6100, 6600, 7100],
+    attackPeriodMs: [1150, 950, 750],
+    stunMs: 3200,
+    patterns: [['NOVA RING', 'CROSSRIFT VOLLEY'], ['NOVA RING', 'EMBER BURST'], ['NOVA RING', 'CHRONO RINGS']]
+  },
+  'hourly-raid-titan': {
+    name: 'The Riftbound Titan · Hourly Raid',
+    avatar: '🗿',
+    color: '#fbbf24',
+    maxHp: 100000,
+    raidOnly: true,
+    shards: 75,
+    xp: 1200,
+    telegraphMs: [2200, 1900, 1600],
+    attackMs: [6000, 6500, 7000],
+    attackPeriodMs: [1350, 1150, 950],
+    stunMs: 4200,
+    patterns: [['TIDAL ARC', 'SHARD RAIN'], ['COMET LANE', 'VOID CROSSES'], ['NOVA RING', 'ORBITAL PULSES']]
   }
 };
 
@@ -231,6 +354,10 @@ function getRiftProfile(user) {
   const speed = Math.min(99, Math.max(0, Math.floor(Number(stats.speed) || 0)));
   const luck = Math.min(99, Math.max(0, Math.floor(Number(stats.luck) || 0)));
   const rawBuff = normalizeRecord(items.rift_buff);
+  const weapons = [...new Set([...(Array.isArray(items.rift_weapons) ? items.rift_weapons : []), items.rift_weapon])]
+    .filter(key => Object.hasOwn(RIFT_SHOP_ITEMS, key) && RIFT_SHOP_ITEMS[key].type === 'weapon');
+  const abilities = [...new Set([...(Array.isArray(items.rift_abilities) ? items.rift_abilities : []), items.rift_ability])]
+    .filter(key => Object.hasOwn(RIFT_SHOP_ITEMS, key) && RIFT_SHOP_ITEMS[key].type === 'ability');
   const buff = Number(rawBuff.endsAt) > Date.now()
     ? {
       ...rawBuff,
@@ -248,8 +375,13 @@ function getRiftProfile(user) {
     shards: Math.max(0, Math.floor(Number(items.rift_shards ?? items.rift_coins) || 0)),
     chests: Math.max(0, Math.floor(Number(items.rift_chest) || 0)),
     potions: normalizeRecord(items.rift_potions),
+    weapons,
+    abilities,
     weapon: Object.hasOwn(RIFT_SHOP_ITEMS, items.rift_weapon) && RIFT_SHOP_ITEMS[items.rift_weapon].type === 'weapon'
       ? items.rift_weapon
+      : null,
+    ability: Object.hasOwn(RIFT_SHOP_ITEMS, items.rift_ability) && RIFT_SHOP_ITEMS[items.rift_ability].type === 'ability'
+      ? items.rift_ability
       : null,
     buff
   };
@@ -281,18 +413,22 @@ function getRiftPlayerIdentity(user) {
   const owner = user?.titles?.includes('owner') || user?.active_title === 'owner';
   const admin = !owner && (user?.is_admin || user?.titles?.includes('admin') || user?.active_title === 'admin');
   const title = owner ? 'OWNER' : admin ? 'ADMIN' : user?.active_title ? String(user.active_title).replaceAll('-', ' ').toUpperCase() : '';
+  const weapon = RIFT_SHOP_ITEMS[normalizeRecord(user?.items).rift_weapon];
   return {
     username: user?.username || 'Player',
     title,
     model: owner ? 'owner' : admin ? 'admin' : 'player',
     color: owner ? '#fbbf24' : admin ? '#fb7185' : '#7dd3fc',
+    riftLevel: getRiftProfile(user).level,
+    weapon: getRiftProfile(user).weapon,
+    weaponModel: weapon?.type === 'weapon' ? weapon.model : null,
     profile: getPublicProfile(user)
   };
 }
 
 function getRiftLobbyRoster() {
-  return [...riftLobbyPlayers.values()].map(({ username, title, model, color, profile, x, y }) => ({
-    username, title, model, color, profile, x, y
+  return [...riftLobbyPlayers.values()].map(({ username, title, model, color, profile, weapon, weaponModel, x, y }) => ({
+    username, title, model, color, profile, weapon, weaponModel, x, y
   }));
 }
 
@@ -302,7 +438,7 @@ function getRiftPartySnapshot(partyId) {
   return {
     id: party.id,
     leader: party.leader,
-    members: party.members.map(key => riftLobbyPlayers.get(key)).filter(Boolean).map(({ username, title, model, color, profile }) => ({ username, title, model, color, profile }))
+    members: party.members.map(key => riftLobbyPlayers.get(key)).filter(Boolean).map(({ username, title, model, color, profile, weapon, weaponModel }) => ({ username, title, model, color, profile, weapon, weaponModel }))
   };
 }
 
@@ -373,20 +509,129 @@ function getRiftBossSnapshot(battle) {
     state: battle.state,
     stateUntil: battle.stateUntil,
     pattern: battle.pattern,
+    isRaid: Boolean(battle.isRaid),
+    expiresAt: battle.expiresAt || null,
     party: battle.members.map(key => riftLobbyPlayers.get(key)).filter(Boolean).map(player => ({
       username: player.username,
       title: player.title,
       model: player.model,
       color: player.color,
       profile: player.profile,
+      weapon: player.weapon,
+      weaponModel: player.weaponModel,
       x: battle.positions.get(normalizeUsername(player.username))?.x ?? 50,
       y: battle.positions.get(normalizeUsername(player.username))?.y ?? 82,
       health: battle.playerHealth.get(normalizeUsername(player.username)) ?? 0,
+      abilityCooldownUntil: battle.abilityCooldownAt?.get(normalizeUsername(player.username)) ?? 0,
       alive: battle.playerHealth.get(normalizeUsername(player.username)) > 0
     })),
     projectiles: battle.projectiles.map(({ hitPlayers, ...projectile }) => projectile)
   };
 }
+
+function getRiftRaidSnapshot() {
+  const battle = riftRaid?.battleId ? riftBossBattles.get(riftRaid.battleId) : null;
+  return {
+    active: Boolean(riftRaid?.active),
+    defeated: Boolean(riftRaid?.defeated),
+    expired: Boolean(riftRaid?.expired),
+    bossName: RIFT_BOSSES['hourly-raid-titan'].name,
+    startsAt: riftRaid?.active ? riftRaid.startsAt : nextRiftRaidAt,
+    expiresAt: riftRaid?.expiresAt || null,
+    nextRaidAt: nextRiftRaidAt,
+    battleId: battle?.id || null,
+    hp: battle?.hp || 0,
+    maxHp: battle?.maxHp || 0
+  };
+}
+
+function broadcastRiftRaid() {
+  io.to('rift-lobby').emit('rift-raid-state', getRiftRaidSnapshot());
+}
+
+function updateRiftRaidHealth(battle) {
+  if (!battle.isRaid) return;
+  const levelTotal = battle.members.reduce((total, key) => total + Math.max(1, Number(riftLobbyPlayers.get(key)?.riftLevel) || 1), 0);
+  const nextMaxHp = RIFT_BOSSES[battle.bossKey].maxHp * Math.max(1, levelTotal);
+  const healthRatio = battle.maxHp > 0 ? battle.hp / battle.maxHp : 1;
+  battle.maxHp = nextMaxHp;
+  battle.hp = Math.max(1, Math.round(nextMaxHp * healthRatio));
+}
+
+function startRiftRaid(now = Date.now()) {
+  const config = RIFT_BOSSES['hourly-raid-titan'];
+  const id = `rift-raid-${nextRiftBattleId++}`;
+  const room = `rift-battle:${id}`;
+  const battle = {
+    id,
+    room,
+    partyId: 'world-raid',
+    bossKey: 'hourly-raid-titan',
+    hp: config.maxHp,
+    maxHp: config.maxHp,
+    members: [],
+    memberUsernames: new Map(),
+    positions: new Map(),
+    playerHealth: new Map(),
+    dashUntil: new Map(),
+    dashCooldownAt: new Map(),
+    projectiles: [],
+    nextProjectileId: 0,
+    lastProjectileTickAt: now,
+    lastAttackAt: new Map(),
+    abilityCooldownAt: new Map(),
+    abilityBuffs: new Map(),
+    shieldUntil: new Map(),
+    lastMoveAt: new Map(),
+    state: 'transition',
+    phase: 1,
+    cycle: -1,
+    attackPulse: 0,
+    pattern: '',
+    stateUntil: now + 1300,
+    nextPatternAt: now + 1300,
+    stunHits: 0,
+    isRaid: true,
+    expiresAt: now + RIFT_RAID_DURATION_MS,
+    ended: false
+  };
+  riftBossBattles.set(id, battle);
+  riftRaid = { active: true, battleId: id, startsAt: now, expiresAt: battle.expiresAt, defeated: false, expired: false };
+  while (nextRiftRaidAt <= now) nextRiftRaidAt += RIFT_RAID_INTERVAL_MS;
+  broadcastRiftRaid();
+  return battle;
+}
+
+const riftRaidTicker = setInterval(() => {
+  const now = Date.now();
+  for (const party of riftParties.values()) {
+    for (const [memberKey, expiresAt] of party.invites) {
+      if (expiresAt <= now) party.invites.delete(memberKey);
+    }
+  }
+  if (riftRaid?.active && now - (riftRaid.lastBroadcastAt || 0) >= 5000) {
+    riftRaid.lastBroadcastAt = now;
+    broadcastRiftRaid();
+  }
+  if (riftRaid?.active && now >= riftRaid.expiresAt) {
+    const battle = riftBossBattles.get(riftRaid.battleId);
+    riftRaid.active = false;
+    riftRaid.expired = true;
+    if (battle && !battle.ended) {
+      battle.ended = true;
+      io.to(battle.room).emit('rift-boss-ended', {
+        battleId: battle.id,
+        success: false,
+        expired: true,
+        bossName: RIFT_BOSSES[battle.bossKey].name
+      });
+      setTimeout(() => riftBossBattles.delete(battle.id), 30000).unref?.();
+    }
+    broadcastRiftRaid();
+  }
+  if (!riftRaid?.active && now >= nextRiftRaidAt) startRiftRaid(now);
+}, 1000);
+riftRaidTicker.unref?.();
 
 function spawnRiftBossProjectiles(battle, now = Date.now()) {
   const phase = battle.phase;
@@ -406,7 +651,66 @@ function spawnRiftBossProjectiles(battle, now = Date.now()) {
   const bossX = 50;
   const bossY = 17;
 
-  if (pattern === 'WARDEN WALL') {
+  if (pattern === 'SHARD RAIN') {
+    const count = 9 + phase * 2;
+    for (let index = 0; index < count; index += 1) {
+      const x = 6 + ((battle.cycle * 23 + index * 29) % 88);
+      add(x, -6 - (index % 2) * 10, (index % 2 ? 1 : -1) * (3 + phase), 27 + phase * 4, 'glass', 2, 15 + phase * 3);
+    }
+  } else if (pattern === 'TIDAL ARC') {
+    const direction = battle.cycle % 2 ? -1 : 1;
+    const row = 33 + (battle.cycle % 3) * 15;
+    for (let index = 0; index < 8; index += 1) {
+      const lane = 8 + index * 12;
+      add(lane, row + Math.sin(index / 7 * Math.PI) * 12, direction * (speed + 5), (index % 2 ? 7 : -7), 'tide', 2.5, 17 + phase * 3);
+    }
+  } else if (pattern === 'MIRROR MINEFIELD') {
+    const safeLane = (battle.cycle * 2 + phase) % 7;
+    for (let index = 0; index < 8; index += 1) {
+      if (index === safeLane) continue;
+      const x = 8 + index * 12;
+      add(x, -4, 0, 25 + phase * 4, 'mirror', 2.5, 18 + phase * 3);
+      add(100 - x, 104, 0, -(25 + phase * 4), 'mirror', 2.5, 18 + phase * 3);
+    }
+  } else if (pattern === 'COMET LANE') {
+    const targetKey = battle.members.filter(key => battle.playerHealth.get(key) > 0)[battle.cycle % Math.max(1, battle.members.length)];
+    const target = battle.positions.get(targetKey) || { x: 50, y: 82 };
+    const lane = Math.max(10, Math.min(90, target.x));
+    for (let offset = -1; offset <= 1; offset += 1) {
+      add(lane + offset * 8, -8, offset * 1.5, 34 + phase * 5, 'comet', 3, 21 + phase * 3);
+    }
+  } else if (pattern === 'VOID CROSSES') {
+    const rotation = (battle.cycle % 4) * Math.PI / 12;
+    for (let index = 0; index < 4; index += 1) {
+      const angle = rotation + Math.PI / 2 * index;
+      add(bossX, 34, Math.cos(angle) * (speed + 7), Math.sin(angle) * (speed + 7), 'cross', 2.8, 18 + phase * 3);
+    }
+  } else if (pattern === 'PHANTOM SWEEP') {
+    const targetKey = battle.members.find(key => battle.playerHealth.get(key) > 0);
+    const target = battle.positions.get(targetKey) || { x: 50, y: 82 };
+    const y = Math.max(25, Math.min(86, target.y + (battle.cycle % 2 ? 10 : -10)));
+    const direction = battle.cycle % 2 ? -1 : 1;
+    for (let index = 0; index < 7; index += 1) {
+      add(direction > 0 ? -8 - index * 10 : 108 + index * 10, y, direction * (35 + phase * 4), 0, 'phantom', 2.8, 19 + phase * 3);
+    }
+  } else if (pattern === 'ORBITAL PULSES') {
+    const rotation = (battle.cycle % 8) * Math.PI / 16;
+    for (let ring = 0; ring < 3; ring += 1) {
+      const count = 6 + ring * 2;
+      for (let index = 0; index < count; index += 1) {
+        const angle = rotation + Math.PI * 2 * index / count;
+        const ringSpeed = 13 + phase * 3 + ring * 8;
+        add(bossX, 30 + ring * 5, Math.cos(angle) * ringSpeed, Math.sin(angle) * ringSpeed, 'orbit', 2.1, 16 + phase * 3);
+      }
+    }
+  } else if (pattern === 'NOVA RING') {
+    const count = 16;
+    const rotation = (battle.cycle % 8) * Math.PI / 16;
+    for (let index = 0; index < count; index += 1) {
+      const angle = rotation + Math.PI * 2 * index / count;
+      add(bossX, 25, Math.cos(angle) * (speed + 10), Math.sin(angle) * (speed + 10), 'nova', 2.4, 18 + phase * 3);
+    }
+  } else if (pattern === 'WARDEN WALL') {
     const gap = (battle.cycle * 3) % 8;
     const direction = battle.cycle % 2 ? -1 : 1;
     const y = 35 + (battle.cycle % 3) * 13;
@@ -519,7 +823,7 @@ function advanceRiftBossProjectiles(battle, now = Date.now()) {
     let hitPlayerKey = null;
     let hitProgress = Infinity;
     for (const usernameKey of battle.members) {
-      if (projectile.hitPlayers.has(usernameKey) || (battle.playerHealth.get(usernameKey) || 0) <= 0 || (battle.dashUntil.get(usernameKey) || 0) > now) continue;
+      if (projectile.hitPlayers.has(usernameKey) || (battle.playerHealth.get(usernameKey) || 0) <= 0 || (battle.dashUntil.get(usernameKey) || 0) > now || (battle.shieldUntil.get(usernameKey) || 0) > now) continue;
       const position = battle.positions.get(usernameKey);
       if (!position) continue;
       const progress = segmentLengthSquared
@@ -551,7 +855,7 @@ function advanceRiftBossProjectiles(battle, now = Date.now()) {
     if (!hitPlayerKey) remaining.push(projectile);
   }
   battle.projectiles = remaining;
-  if (battle.members.every(key => (battle.playerHealth.get(key) || 0) <= 0)) {
+  if (!battle.isRaid && battle.members.every(key => (battle.playerHealth.get(key) || 0) <= 0)) {
     battle.ended = true;
     io.to(battle.room).emit('rift-boss-ended', {
       battleId: battle.id,
@@ -594,6 +898,11 @@ async function finishRiftBossBattle(battle) {
     success: true,
     bossName: config.name
   });
+  if (battle.isRaid && riftRaid?.battleId === battle.id) {
+    riftRaid.active = false;
+    riftRaid.defeated = true;
+    broadcastRiftRaid();
+  }
   setTimeout(() => riftBossBattles.delete(battle.id), 30000).unref?.();
 }
 
@@ -695,9 +1004,28 @@ const RIFT_SHOP_ITEMS = {
   speed: { name: 'Speed Potion I', cost: 1, inventoryKey: 'speed', speedMultiplier: 1.2, luckMultiplier: 1 },
   luck: { name: 'Luck Potion I', cost: 1, inventoryKey: 'luck', speedMultiplier: 1, luckMultiplier: 1.25 },
   'luck-ii': { name: 'Luck Potion II', cost: 2, inventoryKey: 'luck-ii', speedMultiplier: 1, luckMultiplier: 1.5 },
-  'rift-blade': { name: 'Riftblade', cost: 5, type: 'weapon', damageMultiplier: 1.5, description: '+50% boss damage' },
-  'prism-edge': { name: 'Prism Edge', cost: 12, type: 'weapon', damageMultiplier: 2, description: '+100% boss damage' },
-  'finnbreaker': { name: 'Finnbreaker', cost: 25, type: 'weapon', damageMultiplier: 3, description: '+200% boss damage' }
+  'rift-blade': { name: 'Riftblade', cost: 5, type: 'weapon', model: 'sword', damageMultiplier: 1.5, description: '+50% boss damage' },
+  'prism-edge': { name: 'Prism Edge', cost: 12, type: 'weapon', model: 'crystal', damageMultiplier: 2, description: '+100% boss damage' },
+  finnbreaker: { name: 'Finnbreaker', cost: 25, type: 'weapon', model: 'greatsword', damageMultiplier: 3, description: '+200% boss damage' },
+  'rift-spear': { name: 'Rift Spear', cost: 18, type: 'weapon', model: 'spear', damageMultiplier: 2.3, description: '+130% boss damage' },
+  'void-scythe': { name: 'Void Scythe', cost: 32, type: 'weapon', model: 'scythe', damageMultiplier: 3.5, description: '+250% boss damage' },
+  'storm-bow': { name: 'Storm Bow', cost: 24, type: 'weapon', model: 'bow', damageMultiplier: 2.8, description: '+180% boss damage' },
+  'ember-axe': { name: 'Ember Axe', cost: 28, type: 'weapon', model: 'axe', damageMultiplier: 3.1, description: '+210% boss damage' },
+  'oracle-staff': { name: 'Oracle Staff', cost: 36, type: 'weapon', model: 'staff', damageMultiplier: 3.8, description: '+280% boss damage' },
+  'twin-shards': { name: 'Twin Shards', cost: 42, type: 'weapon', model: 'twin-blades', damageMultiplier: 4.2, description: '+320% boss damage' },
+  'star-hammer': { name: 'Starfall Hammer', cost: 50, type: 'weapon', model: 'hammer', damageMultiplier: 4.8, description: '+380% boss damage' },
+  'abyss-trident': { name: 'Abyssal Trident', cost: 58, type: 'weapon', model: 'trident', damageMultiplier: 5.2, description: '+420% boss damage' },
+  'rift-nova-blade': { name: 'Nova Edge', cost: 68, type: 'weapon', model: 'nova', damageMultiplier: 5.8, description: '+480% boss damage' },
+  'aegis-pulse': { name: 'Aegis Pulse', cost: 14, type: 'ability', model: 'aegis', abilityEffect: 'shield', durationMs: 4500, cooldownMs: 24000, description: 'Ignore incoming hits for 4.5 seconds.' },
+  'rift-nova': { name: 'Rift Nova', cost: 22, type: 'ability', model: 'nova', abilityEffect: 'damage', damageRatio: 0.08, cooldownMs: 30000, description: 'Deal 8% of the boss’s maximum health.' },
+  'chrono-surge': { name: 'Chrono Surge', cost: 30, type: 'ability', model: 'chrono', abilityEffect: 'surge', durationMs: 10000, cooldownMs: 35000, description: 'Boost your next three attacks for 10 seconds.' },
+  'echo-mend': { name: 'Echo Mend', cost: 18, type: 'ability', model: 'mend', abilityEffect: 'heal', healAmount: 45, cooldownMs: 28000, description: 'Restore 45 health to you and nearby allies.' },
+  'stasis-field': { name: 'Stasis Field', cost: 38, type: 'ability', model: 'stasis', abilityEffect: 'stasis', durationMs: 1800, cooldownMs: 42000, description: 'Interrupt an attack and briefly stun the boss.' },
+  'winter-star': { name: 'Winter Star', cost: 48, type: 'ability', model: 'winter', abilityEffect: 'winter', damageRatio: 0.04, healAmount: 20, cooldownMs: 45000, description: 'Strike for 4% max health and heal your party.' },
+  'owner-singularity': { name: 'Owner’s Singularity', cost: 0, type: 'weapon', model: 'singularity', damageMultiplier: 15, ownerOnly: true, description: 'Owner-only weapon · overwhelming Rift damage.' },
+  'owner-astral-greatsword': { name: 'Astral Greatsword', cost: 0, type: 'weapon', model: 'greatsword', damageMultiplier: 22, ownerOnly: true, description: 'Owner-only weapon · devastating charged strikes.' },
+  'owner-supernova-edge': { name: 'Supernova Edge', cost: 0, type: 'weapon', model: 'nova', damageMultiplier: 30, ownerOnly: true, description: 'Owner-only weapon · a star-forged damage multiplier.' },
+  'owner-reality-break': { name: 'Reality Break', cost: 0, type: 'ability', model: 'reality', abilityEffect: 'reality', damageRatio: 0.3, cooldownMs: 12000, ownerOnly: true, description: 'Owner-only ability · erase 30% of a boss’s health.' }
 };
 const HALLOWEEN_RARITIES = [
   { key: 'pumpkin-baxter', name: 'Pumpkin Baxter', chance: 0.1, reward: 8500, color: '#fb923c', glowColor: '#fed7aa', halloweenOnly: true, isGlobal: true },
@@ -2949,9 +3277,12 @@ app.get('/api/rift/profile', async (req, res) => {
     res.json({
       success: true,
       profile: getRiftProfile(user),
-      shop: Object.entries(RIFT_SHOP_ITEMS).map(([key, item]) => ({ key, ...item })),
+      shop: Object.entries(RIFT_SHOP_ITEMS)
+        .filter(([, item]) => !item.ownerOnly || isAdministratorUser(user))
+        .map(([key, item]) => ({ key, ...item })),
       quests: RIFT_QUESTS,
-      quest: getRiftQuestState(user)
+      quest: getRiftQuestState(user),
+      raid: getRiftRaidSnapshot()
     });
   } catch (error) {
     console.error('Rift profile error:', error.message || error);
@@ -3051,25 +3382,70 @@ app.post('/api/rift/shop/buy', async (req, res) => {
   try {
     const user = await findUser(req.session.username);
     if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
+    if (item.ownerOnly && !isAdministratorUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the owner.' });
     const items = normalizeRecord(user.items);
     const shards = Math.max(0, Math.floor(Number(items.rift_shards ?? items.rift_coins) || 0));
     if (shards < item.cost) return res.status(400).json({ success: false, error: 'Not enough Rift Shards.' });
     const potions = normalizeRecord(items.rift_potions);
-    items.rift_shards = shards - item.cost;
-    delete items.rift_coins;
     if (item.type === 'weapon') {
+      const owned = Array.isArray(items.rift_weapons) ? items.rift_weapons.filter(key => Object.hasOwn(RIFT_SHOP_ITEMS, key)) : [];
+      if (owned.includes(itemKey) || items.rift_weapon === itemKey) return res.status(400).json({ success: false, error: 'You already own that weapon.' });
+      items.rift_weapons = [...new Set([...owned, items.rift_weapon, itemKey].filter(key => Object.hasOwn(RIFT_SHOP_ITEMS, key) && RIFT_SHOP_ITEMS[key].type === 'weapon'))];
       items.rift_weapon = itemKey;
+    } else if (item.type === 'ability') {
+      const owned = Array.isArray(items.rift_abilities) ? items.rift_abilities.filter(key => Object.hasOwn(RIFT_SHOP_ITEMS, key)) : [];
+      if (owned.includes(itemKey) || items.rift_ability === itemKey) return res.status(400).json({ success: false, error: 'You already own that ability.' });
+      items.rift_abilities = [...new Set([...owned, items.rift_ability, itemKey].filter(key => Object.hasOwn(RIFT_SHOP_ITEMS, key) && RIFT_SHOP_ITEMS[key].type === 'ability'))];
+      items.rift_ability = itemKey;
     } else {
       if ((Number(potions[item.inventoryKey]) || 0) >= 99) return res.status(400).json({ success: false, error: 'Potion stack limit reached.' });
       potions[item.inventoryKey] = (Number(potions[item.inventoryKey]) || 0) + 1;
       items.rift_potions = potions;
     }
+    items.rift_shards = shards - item.cost;
+    delete items.rift_coins;
     await updateUser(user.username, { items: JSON.stringify(items) });
     const updated = await findUser(user.username);
     res.json({ success: true, profile: getRiftProfile(updated), user: sanitizeUser(updated), item: item.name });
   } catch (error) {
     console.error('Rift shop purchase error:', error.message || error);
     res.status(503).json({ success: false, error: 'Unable to purchase that Rift item.' });
+  } finally {
+    riftEconomyInFlight.delete(usernameKey);
+  }
+});
+
+app.post('/api/rift/shop/equip', async (req, res) => {
+  if (!req.session?.username) return res.status(401).json({ success: false, error: 'Unauthorized.' });
+  const itemKey = String(req.body?.item || '');
+  const item = Object.hasOwn(RIFT_SHOP_ITEMS, itemKey) ? RIFT_SHOP_ITEMS[itemKey] : null;
+  if (!item || !['weapon', 'ability'].includes(item.type)) return res.status(400).json({ success: false, error: 'Choose a valid Rift weapon or ability.' });
+  const usernameKey = normalizeUsername(req.session.username);
+  if (riftEconomyInFlight.has(usernameKey)) return res.status(409).json({ success: false, error: 'Another Rift transaction is in progress.' });
+  riftEconomyInFlight.add(usernameKey);
+  try {
+    const user = await findUser(req.session.username);
+    if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
+    if (item.ownerOnly && !isAdministratorUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the owner.' });
+    const items = normalizeRecord(user.items);
+    const inventoryKey = item.type === 'weapon' ? 'rift_weapons' : 'rift_abilities';
+    const equippedKey = item.type === 'weapon' ? 'rift_weapon' : 'rift_ability';
+    const owned = Array.isArray(items[inventoryKey]) ? items[inventoryKey] : [];
+    if (!owned.includes(itemKey) && items[equippedKey] !== itemKey) return res.status(403).json({ success: false, error: 'Purchase that item before equipping it.' });
+    items[equippedKey] = itemKey;
+    await updateUser(user.username, { items: JSON.stringify(items) });
+    const updated = await findUser(user.username);
+    const identity = getRiftPlayerIdentity(updated);
+    const lobbyPlayer = riftLobbyPlayers.get(normalizeUsername(user.username));
+    if (lobbyPlayer) {
+      lobbyPlayer.weapon = identity.weapon;
+      lobbyPlayer.weaponModel = identity.weaponModel;
+    }
+    res.json({ success: true, profile: getRiftProfile(updated), user: sanitizeUser(updated), item: item.name });
+    if (lobbyPlayer) broadcastRiftLobby();
+  } catch (error) {
+    console.error('Rift item equip error:', error.message || error);
+    res.status(503).json({ success: false, error: 'Unable to equip that Rift item.' });
   } finally {
     riftEconomyInFlight.delete(usernameKey);
   }
@@ -3170,7 +3546,7 @@ app.post('/api/rift/chest/open', async (req, res) => {
       reward = { type: 'rarity', key: 'lord-finn', name: 'Lord Finn', color: '#ff5fd2' };
       await updateUser(user.username, { items: JSON.stringify(items), inventory: JSON.stringify(inventory) });
     } else if (roll < 35) {
-      const potionKeys = [...new Set(Object.values(RIFT_SHOP_ITEMS).filter(item => item.type !== 'weapon').map(item => item.inventoryKey))];
+      const potionKeys = [...new Set(Object.values(RIFT_SHOP_ITEMS).filter(item => item.inventoryKey).map(item => item.inventoryKey))];
       const key = potionKeys[Math.floor(Math.random() * potionKeys.length)];
       const potions = normalizeRecord(items.rift_potions);
       potions[key] = (Number(potions[key]) || 0) + 1;
@@ -4522,7 +4898,7 @@ io.on('connection', async (socket) => {
       battle.memberUsernames.delete(usernameKey);
       battle.playerHealth.delete(usernameKey);
       await socket.leave(battle.room);
-      if (!battle.members.length) {
+      if (!battle.members.length && !battle.isRaid) {
         battle.ended = true;
         io.to(battle.room).emit('rift-boss-ended', {
           battleId: battle.id,
@@ -4544,7 +4920,10 @@ io.on('connection', async (socket) => {
           riftParties.delete(partyId);
           party.members.forEach(key => riftPartyByUsername.delete(key));
         } else {
-          if (party.leader === usernameKey) party.leader = party.members[0];
+          if (party.leader === usernameKey) {
+            party.leader = party.members[0];
+            party.invites.clear();
+          }
           broadcastRiftParty(partyId);
         }
       }
@@ -4553,6 +4932,7 @@ io.on('connection', async (socket) => {
     }
     await socket.leave('rift-lobby');
     broadcastRiftLobby();
+    broadcastRiftRaid();
   };
 
   socket.on('rift-join', async () => {
@@ -4583,9 +4963,12 @@ io.on('connection', async (socket) => {
     });
     socket.data.riftJoined = true;
     await socket.join('rift-lobby');
+    const existingPartyId = riftPartyByUsername.get(key);
+    if (existingPartyId) await socket.join(`rift-party:${existingPartyId}`);
     socket.emit('rift-lobby-state', getRiftLobbyRoster());
-    const partyId = riftPartyByUsername.get(key);
-    if (partyId) socket.emit('rift-party-state', { partyId, party: getRiftPartySnapshot(partyId) });
+    if (existingPartyId) socket.emit('rift-party-state', { partyId: existingPartyId, party: getRiftPartySnapshot(existingPartyId) });
+    socket.emit('rift-chat-history', riftChatMessages);
+    socket.emit('rift-raid-state', getRiftRaidSnapshot());
     broadcastRiftLobby();
   });
 
@@ -4608,17 +4991,41 @@ io.on('connection', async (socket) => {
     const moved = Math.hypot(nextX - player.x, nextY - player.y);
     const speedMultiplier = player.speedBuffEndsAt > now ? (player.speedMultiplier || 1) : 1;
     const maxSpeed = Math.min(99, (player.moveSpeed || 18) * Math.min(99, speedMultiplier));
-    if (moved > 1.5 + elapsed * maxSpeed * 1.15 / 1000) {
+    if (moved > 0.45 + elapsed * maxSpeed * 1.35 / 1000) {
       socket.emit('rift-position-correction', { x: player.x, y: player.y });
       return;
     }
     player.x = nextX;
     player.y = nextY;
     player.lastMoveAt = now;
-    socket.to('rift-lobby').emit('rift-player-moved', { username: player.username, x: player.x, y: player.y });
+    if (moved > 0.02) socket.to('rift-lobby').emit('rift-player-moved', { username: player.username, x: player.x, y: player.y });
   });
 
-  socket.on('rift-party-create', () => {
+  socket.on('rift-chat-send', data => {
+    if (!socket.data.riftJoined || !socketUsername || socket.data.isBanned) return;
+    const now = Date.now();
+    if (now - (socket.data.riftChatAt || 0) < 700) {
+      socket.emit('rift-chat-error', { error: 'Please wait a moment before sending another Rift message.' });
+      return;
+    }
+    const message = String(data?.message || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 180);
+    if (!message) return;
+    socket.data.riftChatAt = now;
+    const player = riftLobbyPlayers.get(normalizeUsername(socketUsername));
+    const chatMessage = {
+      id: crypto.randomUUID(),
+      username: socketUsername,
+      title: player?.title || '',
+      color: player?.color || '#7dd3fc',
+      message,
+      timestamp: new Date(now).toISOString()
+    };
+    riftChatMessages.push(chatMessage);
+    if (riftChatMessages.length > 100) riftChatMessages.splice(0, riftChatMessages.length - 100);
+    io.to('rift-lobby').emit('rift-chat-message', chatMessage);
+  });
+
+  socket.on('rift-party-create', async () => {
     if (!socket.data.riftJoined || !socketUsername) return;
     const key = normalizeUsername(socketUsername);
     if (riftPartyByUsername.has(key)) {
@@ -4626,9 +5033,11 @@ io.on('connection', async (socket) => {
       return;
     }
     const partyId = `rift-party-${nextRiftPartyId++}`;
-    const party = { id: partyId, leader: key, members: [key], invites: new Set() };
+    const party = { id: partyId, leader: key, members: [key], invites: new Map() };
     riftParties.set(partyId, party);
     riftPartyByUsername.set(key, partyId);
+    const memberSockets = await io.in(`user:${key}`).fetchSockets();
+    await Promise.all(memberSockets.filter(memberSocket => memberSocket.data.riftJoined).map(memberSocket => memberSocket.join(`rift-party:${partyId}`)));
     broadcastRiftParty(partyId);
   });
 
@@ -4647,11 +5056,16 @@ io.on('connection', async (socket) => {
       socket.emit('rift-error', { error: 'That player is already in a party.' });
       return;
     }
-    party.invites.add(targetKey);
+    if (party.members.length >= 4) {
+      socket.emit('rift-error', { error: 'Rift parties can have up to four members.' });
+      return;
+    }
+    party.invites.set(targetKey, Date.now() + 60000);
     io.to(`user:${targetKey}`).emit('rift-party-invite', {
       partyId,
       from: socketUsername,
-      partyName: 'Rift Party'
+      partyName: 'Rift Party',
+      expiresAt: Date.now() + 60000
     });
     socket.emit('rift-party-invite-sent', { username: target.username });
   });
@@ -4661,10 +5075,15 @@ io.on('connection', async (socket) => {
     const key = normalizeUsername(socketUsername);
     const partyId = String(data?.partyId || '');
     const party = riftParties.get(partyId);
-    if (!party || !party.invites.has(key) || riftPartyByUsername.has(key)) return;
+    const inviteExpiresAt = party?.invites.get(key);
+    if (!party || !Number.isFinite(inviteExpiresAt) || inviteExpiresAt < Date.now() || riftPartyByUsername.has(key) || !riftLobbyPlayers.has(key)) return;
     party.invites.delete(key);
     if (data?.accept !== true) {
       broadcastRiftParty(partyId);
+      return;
+    }
+    if (party.members.length >= 4) {
+      socket.emit('rift-error', { error: 'That Rift party is full.' });
       return;
     }
     party.members.push(key);
@@ -4683,15 +5102,66 @@ io.on('connection', async (socket) => {
     if (!party) return;
     party.members = party.members.filter(member => member !== key);
     riftPartyByUsername.delete(key);
-    await socket.leave(`rift-party:${partyId}`);
+    const memberSockets = await io.in(`user:${key}`).fetchSockets();
+    await Promise.all(memberSockets.map(memberSocket => memberSocket.leave(`rift-party:${partyId}`)));
     socket.emit('rift-party-state', { partyId, party: null });
     if (!party.members.length) {
       riftParties.delete(partyId);
     }
     else {
-      if (party.leader === key) party.leader = party.members[0];
+      if (party.leader === key) {
+        party.leader = party.members[0];
+        party.invites.clear();
+      }
       broadcastRiftParty(partyId);
     }
+  });
+
+  socket.on('rift-raid-join', async () => {
+    if (!socket.data.riftJoined || !socketUsername || socket.data.isBanned) return;
+    const raid = riftRaid;
+    const battle = raid?.active ? riftBossBattles.get(raid.battleId) : null;
+    if (!battle || battle.ended || Date.now() >= battle.expiresAt) {
+      socket.emit('rift-error', { error: 'The hourly Rift raid is not active right now.' });
+      return;
+    }
+    const user = await findUser(socketUsername);
+    if (!user?.rift_realm_unlocked) {
+      socket.emit('rift-error', { error: 'Unlock the Rift Realm before joining the raid.' });
+      return;
+    }
+    const key = normalizeUsername(socketUsername);
+    const activeRegularBattle = [...riftBossBattles.values()].find(entry => !entry.ended && !entry.isRaid && entry.members.includes(key));
+    if (activeRegularBattle) {
+      socket.emit('rift-error', { error: 'Leave your current boss encounter before joining the hourly raid.' });
+      return;
+    }
+    const partyId = riftPartyByUsername.get(key);
+    const party = partyId ? riftParties.get(partyId) : null;
+    const members = (party?.members || [key]).filter(memberKey => riftLobbyPlayers.has(memberKey) &&
+      ![...riftBossBattles.values()].some(entry => !entry.ended && !entry.isRaid && entry.members.includes(memberKey)));
+    if (!members.includes(key)) members.push(key);
+    for (const memberKey of members) {
+      const needsStart = !battle.members.includes(memberKey) || (battle.playerHealth.get(memberKey) || 0) <= 0;
+      if (!battle.members.includes(memberKey)) {
+        const index = battle.members.length;
+        battle.members.push(memberKey);
+        battle.memberUsernames.set(memberKey, riftLobbyPlayers.get(memberKey).username);
+        battle.positions.set(memberKey, { x: 50 + ((index % 5) - 2) * 7, y: 82 - Math.floor(index / 5) * 7 });
+        battle.playerHealth.set(memberKey, 100);
+        battle.lastMoveAt.set(memberKey, Date.now());
+      } else if ((battle.playerHealth.get(memberKey) || 0) <= 0) {
+        battle.playerHealth.set(memberKey, 100);
+      }
+      const memberSockets = await io.in(`user:${memberKey}`).fetchSockets();
+      const activeSockets = memberSockets.filter(memberSocket => memberSocket.data.riftJoined);
+      await Promise.all(activeSockets.map(memberSocket => memberSocket.join(battle.room)));
+      if (needsStart) activeSockets.forEach(memberSocket => memberSocket.emit('rift-boss-started', getRiftBossSnapshot(battle)));
+    }
+    updateRiftRaidHealth(battle);
+    io.to(battle.room).emit('rift-boss-state', getRiftBossSnapshot(battle));
+    io.to(battle.room).emit('rift-boss-party-state', getRiftBossSnapshot(battle));
+    broadcastRiftRaid();
   });
 
   socket.on('rift-boss-start', async data => {
@@ -4703,7 +5173,7 @@ io.on('connection', async (socket) => {
     }
     const bossKey = String(data?.bossKey || '');
     const boss = Object.hasOwn(RIFT_BOSSES, bossKey) ? RIFT_BOSSES[bossKey] : null;
-    if (!boss) {
+    if (!boss || boss.raidOnly) {
       socket.emit('rift-error', { error: 'Choose a valid Rift boss.' });
       return;
     }
@@ -4721,6 +5191,10 @@ io.on('connection', async (socket) => {
     }
     const members = (party?.members || [usernameKey]).filter(key => riftLobbyPlayers.has(key));
     if (!members.length) return;
+    if (members.some(key => [...riftBossBattles.values()].some(battle => !battle.ended && battle.members.includes(key)))) {
+      socket.emit('rift-error', { error: 'A party member is already in a Rift encounter.' });
+      return;
+    }
     const active = [...riftBossBattles.values()].find(battle => !battle.ended && battle.partyId === (partyId || `solo:${usernameKey}`));
     if (active) {
       socket.emit('rift-error', { error: 'Your party is already fighting a Rift boss.' });
@@ -4736,8 +5210,10 @@ io.on('connection', async (socket) => {
       playerHealth: new Map(members.map(key => [key, 100])),
       dashUntil: new Map(), dashCooldownAt: new Map(),
       projectiles: [], nextProjectileId: 0, lastProjectileTickAt: now,
-      lastAttackAt: new Map(), state: 'transition', phase: 1, cycle: -1, attackPulse: 0,
-      pattern: '', stateUntil: now + 1300, nextPatternAt: now + 1300, stunHits: 0, ended: false
+      lastAttackAt: new Map(), abilityCooldownAt: new Map(), abilityBuffs: new Map(), shieldUntil: new Map(),
+      lastMoveAt: new Map(members.map(key => [key, now])),
+      state: 'transition', phase: 1, cycle: -1, attackPulse: 0,
+      pattern: '', stateUntil: now + 1300, nextPatternAt: now + 1300, stunHits: 0, isRaid: false, ended: false
     };
     riftBossBattles.set(id, battle);
     for (const memberKey of members) {
@@ -4774,19 +5250,29 @@ io.on('connection', async (socket) => {
     const y = Number(data?.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const position = { x: Math.max(5, Math.min(95, x)), y: Math.max(5, Math.min(95, y)) };
-    battle.positions.set(usernameKey, position);
     const lobbyPlayer = riftLobbyPlayers.get(usernameKey);
+    const elapsed = Math.max(0, Math.min(1000, now - (battle.lastMoveAt.get(usernameKey) || now)));
+    const speedMultiplier = lobbyPlayer?.speedBuffEndsAt > now ? Number(lobbyPlayer.speedMultiplier) || 1 : 1;
+    const maxSpeed = Math.min(99, (Number(lobbyPlayer?.moveSpeed) || 18) * speedMultiplier * ((battle.dashUntil.get(usernameKey) || 0) > now ? 3.5 : 1));
+    const previousPosition = battle.positions.get(usernameKey) || { x: 50, y: 82 };
+    const distance = Math.hypot(position.x - previousPosition.x, position.y - previousPosition.y);
+    if (distance > 0.45 + maxSpeed * elapsed * 1.35 / 1000) {
+      socket.emit('rift-boss-position-correction', { battleId: battle.id, x: previousPosition.x, y: previousPosition.y });
+      return;
+    }
+    battle.positions.set(usernameKey, position);
+    battle.lastMoveAt.set(usernameKey, now);
     if (lobbyPlayer) {
       lobbyPlayer.x = position.x;
       lobbyPlayer.y = position.y;
     }
-    io.to(battle.room).emit('rift-boss-player-moved', { username: socketUsername, x, y });
+    socket.to(battle.room).emit('rift-boss-player-moved', { username: socketUsername, x: position.x, y: position.y });
   });
 
   socket.on('rift-boss-attack', async data => {
     const battle = riftBossBattles.get(String(data?.battleId || ''));
     const usernameKey = normalizeUsername(socketUsername);
-    if (!battle || battle.ended || !battle.members.includes(usernameKey) || (battle.playerHealth.get(usernameKey) || 0) <= 0) return;
+    if (!battle || battle.ended || !battle.members.includes(usernameKey) || !socket.data.riftJoined || (battle.playerHealth.get(usernameKey) || 0) <= 0) return;
     advanceRiftBossState(battle);
     if (battle.state !== 'stunned' || Date.now() >= battle.stateUntil) {
       socket.emit('rift-error', { error: 'You can only attack when the boss is stunned.' });
@@ -4807,7 +5293,14 @@ io.on('connection', async (socket) => {
     const damageMultiplier = Number(buff.endsAt) > Date.now() ? Math.min(99, Math.max(1, Number(buff.damageMultiplier) || 1)) : 1;
     const weapon = RIFT_SHOP_ITEMS[items.rift_weapon];
     const weaponMultiplier = weapon?.type === 'weapon' ? weapon.damageMultiplier : 1;
-    const damage = Math.round((55 + profile.stats.damage * 12) * Math.min(99, damageMultiplier * (Number(weaponMultiplier) || 1)));
+    const abilityBuff = battle.abilityBuffs.get(usernameKey);
+    const abilityMultiplier = abilityBuff && abilityBuff.endsAt > Date.now() && abilityBuff.hits > 0 ? abilityBuff.multiplier : 1;
+    let damage = Math.round((55 + profile.stats.damage * 12) * Math.min(99, damageMultiplier * (Number(weaponMultiplier) || 1) * abilityMultiplier));
+    if (battle.isRaid) damage = Math.min(damage, Math.max(1, Math.floor(battle.maxHp * 0.02)));
+    if (abilityMultiplier > 1 && abilityBuff) {
+      abilityBuff.hits -= 1;
+      if (abilityBuff.hits <= 0) battle.abilityBuffs.delete(usernameKey);
+    }
     battle.hp = Math.max(0, battle.hp - damage);
     battle.stunHits += 1;
     if (battle.hp <= 0) {
@@ -4827,6 +5320,68 @@ io.on('connection', async (socket) => {
     io.to(battle.room).emit('rift-boss-state', getRiftBossSnapshot(battle));
   });
 
+  socket.on('rift-boss-ability', async data => {
+    const battle = riftBossBattles.get(String(data?.battleId || ''));
+    const usernameKey = normalizeUsername(socketUsername);
+    if (!battle || battle.ended || !battle.members.includes(usernameKey) || !socket.data.riftJoined || (battle.playerHealth.get(usernameKey) || 0) <= 0) return;
+    const user = await findUser(socketUsername);
+    if (!user?.rift_realm_unlocked) return;
+    const items = normalizeRecord(user.items);
+    const abilityKey = String(items.rift_ability || '');
+    const ability = RIFT_SHOP_ITEMS[abilityKey];
+    if (!ability || ability.type !== 'ability' || (ability.ownerOnly && !isAdministratorUser(user))) {
+      socket.emit('rift-error', { error: 'Equip a Rift ability before using it.' });
+      return;
+    }
+    const now = Date.now();
+    const cooldownUntil = battle.abilityCooldownAt.get(usernameKey) || 0;
+    if (cooldownUntil > now) {
+      socket.emit('rift-error', { error: `That ability is recharging for ${Math.ceil((cooldownUntil - now) / 1000)}s.` });
+      return;
+    }
+    battle.abilityCooldownAt.set(usernameKey, now + ability.cooldownMs);
+    let damage = 0;
+    let endsAt = 0;
+    if (ability.abilityEffect === 'shield') {
+      endsAt = now + ability.durationMs;
+      battle.shieldUntil.set(usernameKey, endsAt);
+    } else if (ability.abilityEffect === 'surge') {
+      endsAt = now + ability.durationMs;
+      battle.abilityBuffs.set(usernameKey, { endsAt, hits: 3, multiplier: 2.5 });
+    } else if (ability.abilityEffect === 'heal') {
+      battle.members.forEach(memberKey => battle.playerHealth.set(memberKey, Math.min(100, (battle.playerHealth.get(memberKey) || 0) + ability.healAmount)));
+    } else if (ability.abilityEffect === 'stasis') {
+      battle.state = 'stunned';
+      battle.stateUntil = now + ability.durationMs;
+      battle.stunHits = 0;
+      battle.projectiles = [];
+      endsAt = battle.stateUntil;
+    } else if (['damage', 'reality', 'winter'].includes(ability.abilityEffect)) {
+      damage = Math.max(1, Math.floor(battle.maxHp * ability.damageRatio));
+      if (battle.isRaid) damage = Math.min(damage, Math.max(1, Math.floor(battle.maxHp * 0.02)));
+      battle.hp = Math.max(0, battle.hp - damage);
+      if (ability.abilityEffect === 'winter') {
+        battle.members.forEach(memberKey => battle.playerHealth.set(memberKey, Math.min(100, (battle.playerHealth.get(memberKey) || 0) + ability.healAmount)));
+      }
+    }
+    io.to(battle.room).emit('rift-boss-ability-used', {
+      battleId: battle.id,
+      username: user.username,
+      abilityKey,
+      effect: ability.abilityEffect,
+      damage,
+      endsAt,
+      cooldownUntil
+    });
+    io.to(battle.room).emit('rift-boss-party-state', getRiftBossSnapshot(battle));
+    if (damage) io.to(battle.room).emit('rift-boss-state', getRiftBossSnapshot(battle));
+    if (battle.hp <= 0) {
+      await finishRiftBossBattle(battle);
+      return;
+    }
+    if (ability.abilityEffect === 'stasis') io.to(battle.room).emit('rift-boss-state', getRiftBossSnapshot(battle));
+  });
+
   socket.on('rift-boss-retreat', async data => {
     const battle = riftBossBattles.get(String(data?.battleId || ''));
     const usernameKey = normalizeUsername(socketUsername);
@@ -4837,7 +5392,7 @@ io.on('connection', async (socket) => {
     await socket.leave(battle.room);
     socket.emit('rift-boss-retreated', { battleId: battle.id });
     io.to(battle.room).emit('rift-boss-party-state', getRiftBossSnapshot(battle));
-    if (!battle.members.length) {
+    if (!battle.members.length && !battle.isRaid) {
       battle.ended = true;
       io.to(battle.room).emit('rift-boss-ended', {
         battleId: battle.id,
