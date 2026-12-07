@@ -1282,9 +1282,11 @@ function riftUpdateRaidCountdown() {
   const targetAt = active ? Number(raid.expiresAt) : Number(raid?.nextRaidAt || raid?.startsAt);
   const countdownTarget = Number.isFinite(targetAt) ? targetAt : Date.now() + 60000;
   const seconds = Math.max(0, Math.ceil((countdownTarget - Date.now()) / 1000));
-  const token = `${active}:${raid?.defeated}:${raid?.expired}:${seconds}`;
+  const survivesTimeout = active && Date.now() >= countdownTarget && Number(raid.maxHp) > 0 && Number(raid.hp) / Number(raid.maxHp) <= 0.5;
+  const token = `${active}:${raid?.defeated}:${raid?.expired}:${seconds}:${survivesTimeout}`;
   if (token !== riftState.raidCountdownToken) {
-    if (active) status.textContent = `Titan is live · despawns in ${formatRiftCountdown(countdownTarget - Date.now())}`;
+    if (survivesTimeout) status.textContent = 'Titan reached half health · raid stays open until defeated';
+    else if (active) status.textContent = `Titan is live · despawns in ${formatRiftCountdown(countdownTarget - Date.now())}`;
     else if (raid?.defeated) status.textContent = `Raid defeated · next arrival in ${formatRiftCountdown(countdownTarget - Date.now())}`;
     else if (raid?.expired) status.textContent = `Raid window closed · next arrival in ${formatRiftCountdown(countdownTarget - Date.now())}`;
     else status.textContent = `Next arrival in ${formatRiftCountdown(countdownTarget - Date.now())} · raid lasts 10 minutes`;
@@ -2333,12 +2335,22 @@ function riftBindControls() {
       : `${String(abilityUse.abilityKey || 'ABILITY').replaceAll('-', ' ').toUpperCase()} ACTIVATED`;
     const battlefield = document.getElementById('rift-battlefield');
     if (battlefield) {
+      const realityBreak = abilityUse.effect === 'reality';
       const flash = document.createElement('span');
       const colors = { shield: '#67e8f9', damage: '#c084fc', surge: '#fbbf24', heal: '#4ade80', stasis: '#a5b4fc', winter: '#bae6fd', reality: '#fbbf24' };
-      flash.className = 'rift-ability-flash';
+      flash.className = `rift-ability-flash${realityBreak ? ' is-reality-break' : ''}`;
       flash.style.setProperty('--ability-color', colors[abilityUse.effect] || '#67e8f9');
+      if (realityBreak) {
+        const title = document.createElement('strong');
+        title.className = 'rift-reality-break-title';
+        title.textContent = 'REALITY BREAK';
+        const damage = document.createElement('span');
+        damage.className = 'rift-reality-break-damage';
+        damage.textContent = `-${Number(abilityUse.damage || 0).toLocaleString()} HP`;
+        flash.append(title, damage);
+      }
       battlefield.appendChild(flash);
-      setTimeout(() => flash.remove(), 750);
+      setTimeout(() => flash.remove(), realityBreak ? 1900 : 750);
     }
     riftUpdateAbilityButton();
   });
