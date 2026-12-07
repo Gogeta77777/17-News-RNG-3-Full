@@ -7137,6 +7137,13 @@
         .rift-projectile.projectile-lattice { width: 7px; height: 27px; border-radius: 2px; }
         .rift-projectile.projectile-ember { width: 15px; height: 15px; border: 0; background: radial-gradient(circle,#fff7ed 0 18%,#fdba74 28%,var(--projectile-color) 66%,transparent 100%); box-shadow: 0 0 12px var(--projectile-color),0 0 23px rgba(251,146,60,.75); }
         .rift-projectile.projectile-clock { width: 12px; height: 12px; border: 1px solid #fef3c7; border-radius: 3px; background: linear-gradient(135deg,#fef3c7,var(--projectile-color) 48%,#422006); box-shadow: 0 0 8px var(--projectile-color),0 0 16px rgba(251,191,36,.55); }
+        .rift-projectile.projectile-glass { width: 9px; height: 19px; border-radius: 1px 50% 50%; }
+        .rift-projectile.projectile-tide { width: 19px; height: 12px; border-radius: 50%; }
+        .rift-projectile.projectile-mirror { width: 12px; height: 12px; border-radius: 2px; transform: translate(-50%,-50%) rotate(45deg); }
+        .rift-projectile.projectile-comet { width: 18px; height: 18px; border: 0; background: radial-gradient(circle,#fff 0 12%,#fef3c7 22%,var(--projectile-color) 62%,transparent); box-shadow: 0 0 10px var(--projectile-color),0 0 22px var(--projectile-color); }
+        .rift-projectile.projectile-phantom { width: 21px; height: 12px; border-radius: 50%; opacity: .8; }
+        .rift-projectile.projectile-orbit { width: 10px; height: 10px; border-width: 1px; border-radius: 50%; }
+        .rift-projectile.projectile-nova { width: 16px; height: 16px; border-color: #fff7ed; background: radial-gradient(circle,#fff 0 16%,#fef08a 25%,var(--projectile-color) 70%); box-shadow: 0 0 12px #fef08a,0 0 24px var(--projectile-color); }
         .profile-editor-form input[type="hidden"] { display: none; }
         .rift-map { background: radial-gradient(ellipse at 50% 47%,rgba(45,212,191,.13),transparent 30%),radial-gradient(ellipse at 50% 55%,rgba(129,140,248,.12),transparent 58%),linear-gradient(155deg,#081a23,#101b32 49%,#17142c); }
         .rift-map::before { top: 12%; left: 31%; width: 38%; height: 74%; border: 0; border-right: 1px solid rgba(103,232,249,.12); border-left: 1px solid rgba(103,232,249,.12); border-radius: 48%; transform: rotate(38deg); box-shadow: 0 0 0 18px rgba(45,212,191,.018),0 0 0 38px rgba(129,140,248,.018); }
@@ -7213,6 +7220,95 @@
             .username.title-to-the-stars,.username-text.title-to-the-stars,.username.title-worlds-richest,.username-text.title-worlds-richest,
             .chat-title-badge.title-effect-to-the-stars .chat-title-name,.chat-title-badge.title-effect-worlds-richest .chat-title-name,
             .festive-screen-snow,.festive-snowflake,.festive-present,.graduation-firework { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+        }
+        .rift-raid-banner { display: grid; grid-template-columns: minmax(180px,1fr) minmax(180px,.8fr) auto; align-items: center; gap: 14px; width: min(1460px,calc(100% - 32px)); margin: 14px auto 0; padding: 11px 15px; border: 1px solid rgba(251,191,36,.38); border-radius: 7px; background: linear-gradient(110deg,rgba(74,49,12,.42),rgba(17,24,39,.94) 42%,rgba(61,32,14,.4)); box-shadow: inset 0 0 22px rgba(251,191,36,.05),0 8px 24px rgba(0,0,0,.18); }
+        .rift-raid-banner > div:first-child { display: grid; gap: 3px; }
+        .rift-raid-banner .rift-kicker { color: #fcd34d; }
+        .rift-raid-banner strong { color: #fff7ed; font: 800 .85rem 'Orbitron',sans-serif; }
+        .rift-raid-banner small { color: #cbd5e1; font-size: .67rem; }
+        .rift-raid-banner .rift-raid-scale { color: #94a3b8; font-size: .57rem; }
+        .rift-raid-progress { min-width: 0; color: #fde68a; font-size: .62rem; font-weight: 800; text-align: right; }
+        .rift-raid-progress div { height: 7px; overflow: hidden; margin-top: 5px; border: 1px solid rgba(251,191,36,.3); border-radius: 9px; background: rgba(15,23,42,.8); }
+        .rift-raid-progress i { display: block; width: 0; height: 100%; background: linear-gradient(90deg,#f97316,#facc15); transition: width .25s ease; }
+        .rift-raid-banner > .btn { min-width: 115px; padding: 8px 10px; border-color: rgba(251,191,36,.5); color: #fde68a; font-size: .62rem; }
+        .rift-raid-banner.is-active { border-color: rgba(251,191,36,.72); box-shadow: inset 0 0 25px rgba(251,191,36,.09),0 0 25px rgba(251,191,36,.08); }
+        .rift-raid-banner.is-active > .btn:not(:disabled) { background: linear-gradient(135deg,#92400e,#b45309); color: #fff7ed; }
+        .rift-layout { padding-top: 12px; }
+        .rift-chat-card { display: grid; grid-template-rows: auto minmax(120px,190px) auto; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid rgba(94,234,212,.2); border-radius: 7px; background: linear-gradient(145deg,rgba(8,27,34,.92),rgba(11,14,31,.94)); }
+        .rift-chat-card > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .rift-chat-card h2 { margin: 2px 0 0; color: #e0f2fe; font: 700 .88rem 'Orbitron',sans-serif; }
+        .rift-chat-card > header small { color: #94a3b8; font-size: .62rem; }
+        .rift-chat-messages { display: flex; flex-direction: column; gap: 5px; min-height: 0; padding: 8px; overflow-y: auto; border: 1px solid rgba(148,163,184,.12); border-radius: 4px; background: rgba(2,6,23,.5); scrollbar-color: #475569 transparent; }
+        .rift-chat-message { display: grid; grid-template-columns: 22px minmax(0,1fr) auto; align-items: start; gap: 2px 6px; color: #dbeafe; font-size: .68rem; line-height: 1.4; overflow-wrap: anywhere; }
+        .rift-chat-avatar { grid-row: span 2; display: grid; width: 20px; height: 20px; place-items: center; overflow: hidden; border: 1px solid rgba(125,211,252,.38); border-radius: 50%; background: rgba(15,23,42,.86); font-size: .78rem; }
+        .rift-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .rift-chat-message-body { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; min-width: 0; }
+        .rift-chat-message strong { color: var(--rift-chat-color,#7dd3fc); }
+        .rift-chat-message time { grid-column: 3; color: #64748b; font-size: .53rem; white-space: nowrap; }
+        .rift-chat-empty { margin: auto; color: #64748b; font-size: .67rem; }
+        .rift-chat-form { display: flex; gap: 7px; }
+        .rift-chat-form input { min-width: 0; flex: 1; padding: 8px; border: 1px solid rgba(94,234,212,.25); border-radius: 4px; background: #080c1b; color: #f8fafc; font: inherit; font-size: .7rem; }
+        .rift-chat-form .btn { padding: 7px 12px; font-size: .6rem; }
+        .rift-party-members { display: grid; gap: 5px; }
+        .rift-party-members > div { padding: 6px 8px; border: 1px solid rgba(148,163,184,.12); border-left: 2px solid currentColor; border-radius: 3px; background: rgba(5,8,20,.32); }
+        .rift-shop-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; padding-bottom: 8px; border-bottom: 1px solid rgba(148,163,184,.16); }
+        .rift-shop-tabs .btn { flex: 1 1 70px; padding: 7px 8px; color: #cbd5e1; font-size: .6rem; }
+        .rift-shop-tabs .btn.active { border-color: rgba(94,234,212,.55); background: rgba(13,148,136,.2); color: #ccfbf1; }
+        .rift-shop-items { max-height: min(53vh,560px); overflow-y: auto; padding-right: 3px; }
+        .rift-shop-item { display: grid; grid-template-columns: 46px minmax(0,1fr) auto; align-items: center; gap: 9px; padding: 8px; border-color: rgba(148,163,184,.17); border-radius: 5px; }
+        .rift-shop-item-copy { display: grid; gap: 3px; min-width: 0; }
+        .rift-shop-item-copy strong { color: #f1f5f9; font-size: .69rem; }
+        .rift-shop-item-copy small { color: #a5b4fc; font-size: .58rem; line-height: 1.4; }
+        .rift-shop-item .btn { min-width: 74px; }
+        .rift-item-model { position: relative; display: grid; width: 42px; height: 42px; place-items: center; overflow: hidden; border: 1px solid color-mix(in srgb,var(--item-color,#67e8f9) 42%,transparent); border-radius: 8px; background: radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--item-color,#67e8f9) 18%,transparent),rgba(2,6,23,.9) 72%); color: var(--item-color,#67e8f9); filter: drop-shadow(0 0 5px color-mix(in srgb,var(--item-color,#67e8f9) 24%,transparent)); }
+        .rift-item-model svg { width: 34px; height: 34px; overflow: visible; }
+        .rift-item-model .weapon-blade { fill: currentColor; stroke: rgba(255,255,255,.82); stroke-width: .8; }
+        .rift-item-model .weapon-hilt { fill: #cbd5e1; stroke: #f8fafc; stroke-width: .8; }
+        .rift-item-model .weapon-grip { fill: #78350f; stroke: #fcd34d; stroke-width: .8; }
+        .rift-item-model .weapon-detail { fill: none; stroke: #fff; stroke-width: 1; opacity: .8; }
+        .rift-item-model.is-ability { font-size: 1.45rem; text-shadow: 0 0 12px currentColor; }
+        .rift-item-model.model-crystal,.rift-battle-weapon.model-crystal { --item-color:#f0abfc; }
+        .rift-item-model.model-greatsword,.rift-battle-weapon.model-greatsword { --item-color:#fb7185; }
+        .rift-item-model.model-spear,.rift-battle-weapon.model-spear { --item-color:#86efac; }
+        .rift-item-model.model-scythe,.rift-battle-weapon.model-scythe { --item-color:#c4b5fd; }
+        .rift-item-model.model-bow,.rift-battle-weapon.model-bow { --item-color:#67e8f9; }
+        .rift-item-model.model-axe,.rift-battle-weapon.model-axe { --item-color:#fdba74; }
+        .rift-item-model.model-staff,.rift-battle-weapon.model-staff { --item-color:#fcd34d; }
+        .rift-item-model.model-twin-blades,.rift-battle-weapon.model-twin-blades { --item-color:#e879f9; }
+        .rift-item-model.model-hammer,.rift-battle-weapon.model-hammer { --item-color:#fca5a5; }
+        .rift-item-model.model-trident,.rift-battle-weapon.model-trident { --item-color:#5eead4; }
+        .rift-item-model.model-nova,.rift-battle-weapon.model-nova { --item-color:#fef08a; }
+        .rift-item-model.model-singularity,.rift-battle-weapon.model-singularity { --item-color:#fbbf24; }
+        .rift-battle-weapon { position: absolute; z-index: 3; right: -9px; bottom: -7px; display: grid; width: 17px; height: 17px; place-items: center; color: var(--item-color,#67e8f9); filter: drop-shadow(0 0 5px currentColor); transform: rotate(38deg); }
+        .rift-battle-weapon svg { width: 100%; height: 100%; }
+        .rift-battle-weapon .weapon-blade { fill: currentColor; stroke: #fff; stroke-width: 1; }
+        .rift-battle-weapon .weapon-hilt { fill: #cbd5e1; }
+        .rift-battle-weapon .weapon-grip { fill: #78350f; }
+        .rift-boss-choice-list { max-height: 53vh; overflow-y: auto; padding-right: 3px; }
+        .rift-boss-avatar[class*="boss-model-"] { border: 2px solid color-mix(in srgb,var(--rift-boss-color,#c4b5fd) 72%,white); background: radial-gradient(circle at 38% 30%,white,var(--rift-boss-color,#a78bfa) 35%,#111827 80%); box-shadow: 0 0 26px var(--rift-boss-color,#a78bfa),inset 0 0 18px rgba(255,255,255,.2); }
+        .rift-boss-avatar.boss-model-glass-seraph { border-radius: 48% 48% 28% 28%; }
+        .rift-boss-avatar.boss-model-hollow-leviathan { border-radius: 42% 42% 48% 48%; transform: translate(-50%,-50%) scaleX(1.28); }
+        .rift-boss-avatar.boss-model-thorn-matriarch { border-radius: 48% 48% 18% 18%; clip-path: polygon(50% 0,62% 20%,100% 20%,82% 48%,95% 100%,50% 82%,5% 100%,18% 48%,0 20%,38% 20%); }
+        .rift-boss-avatar.boss-model-storm-revenant { border-radius: 8px 28px 8px 28px; transform: translate(-50%,-50%) rotate(18deg); }
+        .rift-boss-avatar.boss-model-ashen-knight { border-radius: 38% 38% 14% 14%; }
+        .rift-boss-avatar.boss-model-moon-eater { border-radius: 50%; background: radial-gradient(circle at 36% 30%,#f5f3ff,#6d28d9 32%,#020617 70%) !important; }
+        .rift-boss-avatar.boss-model-mirror-witch { border-radius: 8px 8px 45% 45%; transform: translate(-50%,-50%) rotate(45deg) scale(.86); }
+        .rift-boss-avatar.boss-model-rift-hydra { border-radius: 48% 48% 25% 25%; box-shadow: 0 0 24px #f43f5e,0 0 0 9px rgba(244,63,94,.12),0 0 0 18px rgba(244,63,94,.06); }
+        .rift-boss-avatar.boss-model-hourly-raid-titan { border-radius: 18px 18px 30% 30%; background: linear-gradient(145deg,#fef3c7,#b45309 40%,#451a03 82%) !important; box-shadow: 0 0 38px #f59e0b,0 0 0 13px rgba(251,191,36,.1),0 0 0 27px rgba(251,191,36,.05); }
+        .rift-ability-flash { position: absolute; z-index: 7; top: 50%; left: 50%; width: 36px; height: 36px; border: 2px solid var(--ability-color,#67e8f9); border-radius: 50%; box-shadow: 0 0 22px var(--ability-color,#67e8f9),inset 0 0 18px var(--ability-color,#67e8f9); pointer-events: none; transform: translate(-50%,-50%); animation: riftAbilityFlash .7s ease-out forwards; }
+        @keyframes riftAbilityFlash { to { width: min(80vw,700px); height: min(80vw,700px); opacity: 0; } }
+        .rift-arena-controls #rift-ability-button { border-color: rgba(94,234,212,.45); color: #99f6e4; }
+        .rift-arena-controls #rift-ability-button:disabled { opacity: .6; }
+        @media (max-width: 700px) {
+            .rift-raid-banner { grid-template-columns: minmax(0,1fr) auto; gap: 8px; width: calc(100% - 14px); margin-top: 7px; padding: 9px; }
+            .rift-raid-progress { grid-column: 1; grid-row: 2; text-align: left; }
+            .rift-raid-banner > .btn { grid-column: 2; grid-row: 1/3; min-width: 90px; }
+            .rift-chat-card { grid-template-rows: auto minmax(110px,150px) auto; }
+            .rift-shop-item { grid-template-columns: 38px minmax(0,1fr) auto; gap: 6px; padding: 6px; }
+            .rift-item-model { width: 36px; height: 36px; }
+            .rift-item-model svg { width: 30px; height: 30px; }
+            .rift-shop-item .btn { min-width: 60px; padding: 5px; font-size: .53rem; }
+            .rift-arena-controls #rift-ability-button { min-width: 88px; }
         }
     </style>
 </head>
@@ -7299,18 +7395,26 @@
 
             <!-- Update Log -->
             <div class="update-log">
-                <h3>Latest Updates <span class="update-version">Update 8 · Festive Rift</span></h3>
+                <h3>Latest Updates <span class="update-version">Update 9 · Rift Ascendant</span></h3>
                 <div class="log-entry">
-                    <div class="date">Update 8 · Festive Rift</div>
-                    <p><strong>A festive season, a smoother Rift, and more ways to make your profile your own.</strong></p>
-                    <p>✦ Liam Evans and Aidan Wood join the normal rarity pool; Luck Potions now affect rolls reliably and gameplay multipliers and Rift stats are capped at 99.</p>
-                    <p>✦ Upload a custom profile picture that appears in chat and the Rift lobby. Players can also attach appropriate pictures in chat.</p>
-                    <p>✦ Explore a remapped Rift sanctuary with two quest-givers, quest rewards, and seven bosses with signature attack patterns. Earn more Rift Shards, exchange each for 100,000,000 coins, and buy weapons.</p>
-                    <p>✦ Admins can start Festive Time (25× luck and coins) and Year 8 Graduation; every hour Santa Lord Finn visits with a gift.</p>
-                    <p>✦ A red-and-green Christmas theme and falling snow now cover the landing, login, register, and main game screens; realms keep their own look. The 1,000,000-roll and 1-trillion-coin titles have distinct shine effects.</p>
+                    <div class="date">Update 9 · Rift Ascendant</div>
+                    <p><strong>The Rift is busier, smoother, and ready for its biggest battles yet.</strong></p>
+                    <p>✦ Eight new Rift bosses join the roster, and the level-scaled Riftbound Titan raid appears every hour for ten minutes.</p>
+                    <p>✦ Reworked Rift parties and added a dedicated live Rift chat. Movement now eases cleanly and avoids self-correction jitter during fights.</p>
+                    <p>✦ The Rift shop now has Weapons, Abilities, and Supplies pages, with illustrated weapon models and combat effects. Owners have a private arsenal and Reality Break ability.</p>
+                    <p>✦ The red-and-green Christmas look remains in place.</p>
                 </div>
                 <details class="update-archive">
-                    <summary>Previous updates <span>8 releases</span></summary>
+                    <summary>Previous updates <span>9 releases</span></summary>
+                    <div class="log-entry">
+                        <div class="date">Update 8 · Festive Rift</div>
+                        <p><strong>A festive season, a smoother Rift, and more ways to make your profile your own.</strong></p>
+                        <p>✦ Liam Evans and Aidan Wood join the normal rarity pool; Luck Potions now affect rolls reliably and gameplay multipliers and Rift stats are capped at 99.</p>
+                        <p>✦ Upload a custom profile picture that appears in chat and the Rift lobby. Players can also attach appropriate pictures in chat.</p>
+                        <p>✦ Explore a remapped Rift sanctuary with two quest-givers, quest rewards, and seven bosses with signature attack patterns. Earn more Rift Shards, exchange each for 100,000,000 coins, and buy weapons.</p>
+                        <p>✦ Admins can start Festive Time (25× luck and coins) and Year 8 Graduation; every hour Santa Lord Finn visits with a gift.</p>
+                        <p>✦ A red-and-green Christmas theme and falling snow now cover the landing, login, register, and main game screens; realms keep their own look. The 1,000,000-roll and 1-trillion-coin titles have distinct shine effects.</p>
+                    </div>
                     <div class="log-entry">
                         <div class="date">Update 7 Part 2 · The Rift Realm</div>
                         <p><strong>Step through the Rift, explore with other players, and take on two realm bosses.</strong></p>
@@ -7928,7 +8032,7 @@
                             <path d="M0 271 Q126 251 240 273 T600 265" fill="none" stroke="#8b5cf6" stroke-opacity=".25" stroke-width="2"/>
                         </svg>
                     </div>
-                    <div class="realm-copy"><span class="realm-kicker">WORK IN PROGRESS</span><h3>Rift Realm</h3><p>The Rift Realm is still being built. Explore with other players, form parties, and challenge two bosses for Rift Chests.</p><span class="realm-status" id="rift-realm-status">Release countdown loading...</span><button class="btn" id="rift-realm-action" type="button" disabled>SEALED UNTIL MONDAY · 10PM NZ</button></div>
+                    <div class="realm-copy"><span class="realm-kicker">RIFT NETWORK</span><h3>Rift Realm</h3><p>Explore with other players, form a four-person party, challenge fifteen bosses, and join the hourly Riftbound Titan raid.</p><span class="realm-status" id="rift-realm-status">Release countdown loading...</span><button class="btn" id="rift-realm-action" type="button" disabled>SEALED UNTIL MONDAY · 10PM NZ</button></div>
                 </article>
             </div>
         </section>
@@ -7939,6 +8043,11 @@
             <div class="rift-brand"><span class="rift-brand-mark" aria-hidden="true">R</span><div><span class="rift-kicker">RIFT NETWORK</span><h1>Lobby</h1></div></div>
             <div class="rift-header-actions"><span class="rift-wip-badge" role="status"><i aria-hidden="true"></i> RIFT ONLINE</span><span id="rift-level-label">LEVEL 1</span><span id="rift-online-count">0 online</span><button class="btn" id="rift-exit" type="button">Exit</button></div>
         </header>
+        <section class="rift-raid-banner" id="rift-raid-banner" aria-live="polite">
+            <div><span class="rift-kicker">HOURLY WORLD RAID</span><strong id="rift-raid-title">The Riftbound Titan</strong><small id="rift-raid-status">Next raid loading…</small><small class="rift-raid-scale">Health scales with participating player levels.</small></div>
+            <div class="rift-raid-progress"><span id="rift-raid-health-label">Raid schedule</span><div><i id="rift-raid-hp-fill"></i></div></div>
+            <button class="btn" id="rift-raid-join" type="button" disabled>RAID SOON</button>
+        </section>
         <div class="rift-layout">
             <section class="rift-exploration">
                 <div class="rift-map" id="rift-map" tabindex="0" role="application" aria-label="Rift exploration map. Move with WASD or arrow keys.">
@@ -7979,10 +8088,19 @@
                             <div class="rift-arena-warning" id="rift-arena-warning" aria-live="assertive">DODGE ATTACKS · HIT WHEN THE BOSS IS STUNNED</div>
                             <div class="rift-player-health"><span id="rift-player-health-label">HEALTH · 100%</span><i><b id="rift-player-hp-fill"></b></i></div>
                         </div>
-                        <footer class="rift-arena-controls"><span>MOVE · WASD / ARROWS</span><span>ATTACK · SPACE / ENTER</span><span id="rift-boss-state-label">Preparing encounter…</span><button class="btn rift-dash-button" id="rift-dash-button" type="button">DASH · Q</button><button class="btn" id="rift-attack-button" type="button">ATTACK WHEN STUNNED</button></footer>
+                        <footer class="rift-arena-controls"><span>MOVE · WASD / ARROWS</span><span>ATTACK · SPACE / ENTER</span><span id="rift-boss-state-label">Preparing encounter…</span><button class="btn rift-dash-button" id="rift-dash-button" type="button">DASH · Q</button><button class="btn" id="rift-ability-button" type="button" disabled>ABILITY · F</button><button class="btn" id="rift-attack-button" type="button">ATTACK WHEN STUNNED</button></footer>
                     </section>
                 </div>
                 <div class="rift-roster" id="rift-roster"></div>
+                <section class="rift-chat-card" aria-label="Rift Realm chat">
+                    <header><div><span class="rift-kicker">RIFT NETWORK</span><h2>Realm chat</h2></div><small>Visible to Rift players</small></header>
+                    <div class="rift-chat-messages" id="rift-chat-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+                    <form id="rift-chat-form" class="rift-chat-form">
+                        <label class="sr-only" for="rift-chat-input">Message Rift chat</label>
+                        <input id="rift-chat-input" maxlength="180" autocomplete="off" placeholder="Say something kind…" required>
+                        <button class="btn" type="submit">SEND</button>
+                    </form>
+                </section>
             </section>
             <div class="rift-lobby-hud">
                 <span><i aria-hidden="true"></i> <b id="rift-hud-shards">0 Shards</b></span>
@@ -8012,7 +8130,7 @@
                     </section>
                     <section class="rift-card rift-panel-view hidden" data-rift-panel="portal">
                         <span class="rift-kicker">CHALLENGE PORTAL</span><h2>Choose a boss</h2>
-                        <p>Pick from seven three-phase encounters. Victory pays Rift Shards, XP, and a Rift Chest.</p>
+                        <p>Pick from fifteen three-phase encounters. Victory pays Rift Shards, XP, and a Rift Chest.</p>
                         <div class="rift-boss-choice-list">
                             <button class="btn rift-boss-button" data-rift-boss="corrupted-lord-finn-full-power" type="button">
                                 <span class="rift-boss-difficulty">EASIEST · START HERE</span>
@@ -8044,17 +8162,32 @@
                                 <span class="rift-boss-difficulty is-hard">RIFT CHAMPION</span>
                                 <strong>Clockwork Oracle</strong><small>The toughest encounter and richest shard payout.</small>
                             </button>
+                            <button class="btn rift-boss-button" data-rift-boss="glass-seraph" type="button"><span class="rift-boss-difficulty">SHARD WING</span><strong>Glass Seraph</strong><small>Falling crystal lanes and blinding spear patterns.</small></button>
+                            <button class="btn rift-boss-button" data-rift-boss="hollow-leviathan" type="button"><span class="rift-boss-difficulty is-hard">ABYSSAL</span><strong>Hollow Leviathan</strong><small>Curving tides and crossing void waves.</small></button>
+                            <button class="btn rift-boss-button" data-rift-boss="thorn-matriarch" type="button"><span class="rift-boss-difficulty">OVERGROWN</span><strong>Thorn Matriarch</strong><small>Mirrored mines guard every lane.</small></button>
+                            <button class="btn rift-boss-button" data-rift-boss="storm-revenant" type="button"><span class="rift-boss-difficulty is-hard">TEMPEST</span><strong>Storm Revenant</strong><small>Targeted comet strikes and crossfire.</small></button>
+                            <button class="btn rift-boss-button" data-rift-boss="ashen-knight" type="button"><span class="rift-boss-difficulty">DUELIST</span><strong>Ashen Knight</strong><small>Relentless phantom sweeps across the arena.</small></button>
+                            <button class="btn rift-boss-button" data-rift-boss="moon-eater" type="button"><span class="rift-boss-difficulty is-hard">ECLIPSE</span><strong>Moon Eater</strong><small>Three expanding orbital volleys.</small></button>
+                            <button class="btn rift-boss-button" data-rift-boss="mirror-witch" type="button"><span class="rift-boss-difficulty">REFLECTION</span><strong>Mirror Witch</strong><small>Paired mine lanes leave a changing safe route.</small></button>
+                            <button class="btn rift-boss-button" data-rift-boss="rift-hydra" type="button"><span class="rift-boss-difficulty is-hard">APEX</span><strong>Rift Hydra</strong><small>A wide nova ring grows deadlier each phase.</small></button>
                         </div>
                         <p class="rift-boss-help">Move with WASD or arrow keys. Press Q or use the Dash button to rush through attacks, then hit the boss while it is stunned.</p>
                     </section>
                     <section class="rift-card rift-panel-view hidden" data-rift-panel="party">
-                        <span class="rift-kicker">PARTY BEACON</span><h2>Your party</h2><div class="rift-party-members" id="rift-party-members">You are exploring solo.</div>
+                        <span class="rift-kicker">PARTY BEACON</span><h2>Your party</h2><p>Up to four Rift explorers. Joining the hourly raid brings your available party members along.</p><div class="rift-party-members" id="rift-party-members">You are exploring solo.</div>
                         <div class="rift-party-actions"><button class="btn" id="rift-party-create" type="button">CREATE PARTY</button><button class="btn" id="rift-party-leave" type="button">LEAVE PARTY</button></div>
                         <label class="rift-invite-label" for="rift-invite-player">Invite a lobby player</label>
                         <div class="rift-invite-row"><input id="rift-invite-player" list="rift-player-options" maxlength="24" autocomplete="off"><datalist id="rift-player-options"></datalist><button class="btn" id="rift-party-invite" type="button">INVITE</button></div>
                     </section>
                     <section class="rift-card rift-panel-view hidden" data-rift-panel="shop">
-                        <span class="rift-kicker">SHARD MERCHANT</span><h2>Rift shop</h2><p>Potions last two minutes. Buy weapons to increase your boss damage. Each Rift Shard can be exchanged for 100,000,000 main-game coins.</p><div class="rift-shop-items" id="rift-shop-items"></div>
+                        <span class="rift-kicker">SHARD MERCHANT</span><h2>Rift shop</h2><p>Choose your loadout. Weapons amplify boss damage; abilities add effects to your fights. Each Rift Shard can be exchanged for 100,000,000 main-game coins.</p>
+                        <div class="rift-shop-tabs" id="rift-shop-tabs" role="tablist" aria-label="Rift shop categories">
+                            <button class="btn active" type="button" role="tab" aria-selected="true" data-rift-shop-tab="weapons">Weapons</button>
+                            <button class="btn" type="button" role="tab" aria-selected="false" data-rift-shop-tab="abilities">Abilities</button>
+                            <button class="btn" type="button" role="tab" aria-selected="false" data-rift-shop-tab="supplies">Supplies</button>
+                            <button class="btn hidden" type="button" role="tab" aria-selected="false" data-rift-shop-tab="owner">Owner Vault</button>
+                        </div>
+                        <div class="rift-shop-items" id="rift-shop-items"></div>
                     </section>
                     <section class="rift-card rift-panel-view hidden" data-rift-panel="exchange">
                         <span class="rift-kicker">COIN EXCHANGE</span><h2>Convert Rift Shards</h2><p><strong>1 Rift Shard = 100,000,000 coins.</strong> Conversion is one-way.</p>
