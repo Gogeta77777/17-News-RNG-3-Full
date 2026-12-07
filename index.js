@@ -88,6 +88,7 @@ let nextRiftPartyId = 1;
 let nextRiftBattleId = 1;
 const RIFT_RAID_INTERVAL_MS = 60 * 60 * 1000;
 const RIFT_RAID_DURATION_MS = 10 * 60 * 1000;
+const RIFT_RAID_SURVIVAL_HEALTH_RATIO = 0.5;
 let nextRiftRaidAt = (Math.floor(Date.now() / RIFT_RAID_INTERVAL_MS) + 1) * RIFT_RAID_INTERVAL_MS;
 let riftRaid = null;
 const playtimeLastTick = new Map();
@@ -622,7 +623,7 @@ function startRiftRaid(now = Date.now()) {
     ended: false
   };
   riftBossBattles.set(id, battle);
-  riftRaid = { active: true, battleId: id, startsAt: now, expiresAt: battle.expiresAt, defeated: false, expired: false };
+  riftRaid = { active: true, battleId: id, startsAt: now, expiresAt: battle.expiresAt, defeated: false, expired: false, despawnPaused: false };
   while (nextRiftRaidAt <= now) nextRiftRaidAt += RIFT_RAID_INTERVAL_MS;
   broadcastRiftRaid();
   return battle;
@@ -641,19 +642,27 @@ const riftRaidTicker = setInterval(() => {
   }
   if (riftRaid?.active && now >= riftRaid.expiresAt) {
     const battle = riftBossBattles.get(riftRaid.battleId);
-    riftRaid.active = false;
-    riftRaid.expired = true;
-    if (battle && !battle.ended) {
-      battle.ended = true;
-      io.to(battle.room).emit('rift-boss-ended', {
-        battleId: battle.id,
-        success: false,
-        expired: true,
-        bossName: RIFT_BOSSES[battle.bossKey].name
-      });
-      setTimeout(() => riftBossBattles.delete(battle.id), 30000).unref?.();
+    const survivedThreshold = battle && battle.maxHp > 0 && battle.hp / battle.maxHp <= RIFT_RAID_SURVIVAL_HEALTH_RATIO;
+    if (survivedThreshold) {
+      if (!riftRaid.despawnPaused) {
+        riftRaid.despawnPaused = true;
+        broadcastRiftRaid();
+      }
+    } else {
+      riftRaid.active = false;
+      riftRaid.expired = true;
+      if (battle && !battle.ended) {
+        battle.ended = true;
+        io.to(battle.room).emit('rift-boss-ended', {
+          battleId: battle.id,
+          success: false,
+          expired: true,
+          bossName: RIFT_BOSSES[battle.bossKey].name
+        });
+        setTimeout(() => riftBossBattles.delete(battle.id), 30000).unref?.();
+      }
+      broadcastRiftRaid();
     }
-    broadcastRiftRaid();
   }
   if (!riftRaid?.active && now >= nextRiftRaidAt) startRiftRaid(now);
 }, 1000);
@@ -1051,7 +1060,7 @@ const RIFT_SHOP_ITEMS = {
   'owner-singularity': { name: 'Owner’s Singularity', cost: 0, type: 'weapon', model: 'singularity', damageMultiplier: 15, ownerOnly: true, description: 'Owner-only weapon · overwhelming Rift damage.' },
   'owner-astral-greatsword': { name: 'Astral Greatsword', cost: 0, type: 'weapon', model: 'greatsword', damageMultiplier: 22, ownerOnly: true, description: 'Owner-only weapon · devastating charged strikes.' },
   'owner-supernova-edge': { name: 'Supernova Edge', cost: 0, type: 'weapon', model: 'nova', damageMultiplier: 30, ownerOnly: true, description: 'Owner-only weapon · a star-forged damage multiplier.' },
-  'owner-reality-break': { name: 'Reality Break', cost: 0, type: 'ability', model: 'reality', abilityEffect: 'reality', damageRatio: 0.3, cooldownMs: 12000, ownerOnly: true, description: 'Owner-only ability · erase 30% of a boss’s health.' }
+  'owner-reality-break': { name: 'Reality Break', cost: 0, type: 'ability', model: 'reality', abilityEffect: 'reality', damageAmount: 1000000, cooldownMs: 12000, ownerOnly: true, description: 'Owner-only ability · deal 1,000,000 damage in a reality-shattering blast.' }
 };
 const HALLOWEEN_RARITIES = [
   { key: 'pumpkin-baxter', name: 'Pumpkin Baxter', chance: 0.1, reward: 8500, color: '#fb923c', glowColor: '#fed7aa', halloweenOnly: true, isGlobal: true },
@@ -5410,8 +5419,10 @@ io.on('connection', async (socket) => {
       battle.projectiles = [];
       endsAt = battle.stateUntil;
     } else if (['damage', 'reality', 'winter'].includes(ability.abilityEffect)) {
-      damage = Math.max(1, Math.floor(battle.maxHp * ability.damageRatio));
-      if (battle.isRaid) damage = Math.min(damage, Math.max(1, Math.floor(battle.maxHp * 0.02)));
+      damage = ability.abilityEffect === 'reality'
+        ? Math.min(battle.hp, Math.max(1, Math.floor(Number(ability.damageAmount) || 1000000)))
+        : Math.max(1, Math.floor(battle.maxHp * ability.damageRatio));
+      if (battle.isRaid && ability.abilityEffect !== 'reality') damage = Math.min(damage, Math.max(1, Math.floor(battle.maxHp * 0.02)));
       battle.hp = Math.max(0, battle.hp - damage);
       if (ability.abilityEffect === 'winter') {
         battle.members.forEach(memberKey => battle.playerHealth.set(memberKey, Math.min(100, (battle.playerHealth.get(memberKey) || 0) + ability.healAmount)));
