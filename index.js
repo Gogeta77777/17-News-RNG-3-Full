@@ -1039,28 +1039,33 @@ const RIFT_SHOP_ITEMS = {
   speed: { name: 'Speed Potion I', cost: 1, inventoryKey: 'speed', speedMultiplier: 1.2, luckMultiplier: 1 },
   luck: { name: 'Luck Potion I', cost: 1, inventoryKey: 'luck', speedMultiplier: 1, luckMultiplier: 1.25 },
   'luck-ii': { name: 'Luck Potion II', cost: 2, inventoryKey: 'luck-ii', speedMultiplier: 1, luckMultiplier: 1.5 },
-  'rift-blade': { name: 'Riftblade', cost: 5, type: 'weapon', model: 'sword', damageMultiplier: 1.5, description: '+50% boss damage' },
-  'prism-edge': { name: 'Prism Edge', cost: 12, type: 'weapon', model: 'crystal', damageMultiplier: 2, description: '+100% boss damage' },
-  finnbreaker: { name: 'Finnbreaker', cost: 25, type: 'weapon', model: 'greatsword', damageMultiplier: 3, description: '+200% boss damage' },
-  'rift-spear': { name: 'Rift Spear', cost: 18, type: 'weapon', model: 'spear', damageMultiplier: 2.3, description: '+130% boss damage' },
-  'void-scythe': { name: 'Void Scythe', cost: 32, type: 'weapon', model: 'scythe', damageMultiplier: 3.5, description: '+250% boss damage' },
-  'storm-bow': { name: 'Storm Bow', cost: 24, type: 'weapon', model: 'bow', damageMultiplier: 2.8, description: '+180% boss damage' },
-  'ember-axe': { name: 'Ember Axe', cost: 28, type: 'weapon', model: 'axe', damageMultiplier: 3.1, description: '+210% boss damage' },
-  'oracle-staff': { name: 'Oracle Staff', cost: 36, type: 'weapon', model: 'staff', damageMultiplier: 3.8, description: '+280% boss damage' },
-  'twin-shards': { name: 'Twin Shards', cost: 42, type: 'weapon', model: 'twin-blades', damageMultiplier: 4.2, description: '+320% boss damage' },
-  'star-hammer': { name: 'Starfall Hammer', cost: 50, type: 'weapon', model: 'hammer', damageMultiplier: 4.8, description: '+380% boss damage' },
-  'abyss-trident': { name: 'Abyssal Trident', cost: 58, type: 'weapon', model: 'trident', damageMultiplier: 5.2, description: '+420% boss damage' },
-  'rift-nova-blade': { name: 'Nova Edge', cost: 68, type: 'weapon', model: 'nova', damageMultiplier: 5.8, description: '+480% boss damage' },
+  'rift-blade': { name: 'Riftblade', cost: 5, type: 'weapon', model: 'riftblade', damageMultiplier: 1.5, description: '+50% boss damage' },
+  'prism-edge': { name: 'Prism Edge', cost: 12, type: 'weapon', model: 'prism-edge', damageMultiplier: 2, description: '+100% boss damage' },
+  finnbreaker: { name: 'Finnbreaker', cost: 25, type: 'weapon', model: 'finnbreaker', damageMultiplier: 3, description: '+200% boss damage' },
+  'rift-spear': { name: 'Rift Spear', cost: 18, type: 'weapon', model: 'rift-spear', damageMultiplier: 2.3, description: '+130% boss damage' },
+  'void-scythe': { name: 'Void Scythe', cost: 32, type: 'weapon', model: 'void-scythe', damageMultiplier: 3.5, description: '+250% boss damage' },
+  'storm-bow': { name: 'Storm Bow', cost: 24, type: 'weapon', model: 'storm-bow', damageMultiplier: 2.8, description: '+180% boss damage' },
+  'ember-axe': { name: 'Ember Axe', cost: 28, type: 'weapon', model: 'ember-axe', damageMultiplier: 3.1, description: '+210% boss damage' },
+  'oracle-staff': { name: 'Oracle Staff', cost: 36, type: 'weapon', model: 'oracle-staff', damageMultiplier: 3.8, description: '+280% boss damage' },
+  'twin-shards': { name: 'Twin Shards', cost: 42, type: 'weapon', model: 'twin-shards', damageMultiplier: 4.2, description: '+320% boss damage' },
+  'star-hammer': { name: 'Starfall Hammer', cost: 50, type: 'weapon', model: 'star-hammer', damageMultiplier: 4.8, description: '+380% boss damage' },
+  'abyss-trident': { name: 'Abyssal Trident', cost: 58, type: 'weapon', model: 'abyss-trident', damageMultiplier: 5.2, description: '+420% boss damage' },
+  'rift-nova-blade': { name: 'Nova Edge', cost: 68, type: 'weapon', model: 'rift-nova', damageMultiplier: 5.8, description: '+480% boss damage' },
   'aegis-pulse': { name: 'Aegis Pulse', cost: 14, type: 'ability', model: 'aegis', abilityEffect: 'shield', durationMs: 4500, cooldownMs: 24000, description: 'Ignore incoming hits for 4.5 seconds.' },
   'rift-nova': { name: 'Rift Nova', cost: 22, type: 'ability', model: 'nova', abilityEffect: 'damage', damageRatio: 0.08, cooldownMs: 30000, description: 'Deal 8% of the boss’s maximum health.' },
   'chrono-surge': { name: 'Chrono Surge', cost: 30, type: 'ability', model: 'chrono', abilityEffect: 'surge', durationMs: 10000, cooldownMs: 35000, description: 'Boost your next three attacks for 10 seconds.' },
   'echo-mend': { name: 'Echo Mend', cost: 18, type: 'ability', model: 'mend', abilityEffect: 'heal', healAmount: 45, cooldownMs: 28000, description: 'Restore 45 health to you and nearby allies.' },
   'stasis-field': { name: 'Stasis Field', cost: 38, type: 'ability', model: 'stasis', abilityEffect: 'stasis', durationMs: 1800, cooldownMs: 42000, description: 'Interrupt an attack and briefly stun the boss.' },
-  'winter-star': { name: 'Winter Star', cost: 48, type: 'ability', model: 'winter', abilityEffect: 'winter', damageRatio: 0.04, healAmount: 20, cooldownMs: 45000, description: 'Strike for 4% max health and heal your party.' },
+  'winter-star': { name: 'Winter Star', cost: 48, type: 'ability', model: 'winter', abilityEffect: 'winter', damageRatio: 0.04, healAmount: 20, cooldownMs: 45000, description: 'A frost nova deals 4% max health and restores 20 health to your party.' },
+  'rift-echo-seal': { name: 'Echo Seal', cost: 96, type: 'ability', model: 'echo-seal', abilityEffect: 'expose', durationMs: 8000, damageMultiplier: 1.3, cooldownMs: 60000, description: 'Expose the boss for 8 seconds; all party attacks deal 30% more damage.' },
   'owner-singularity': { name: 'Owner’s Singularity', cost: 0, type: 'weapon', model: 'singularity', damageMultiplier: 15, ownerOnly: true, description: 'Owner-only weapon · overwhelming Rift damage.' },
-  'owner-astral-greatsword': { name: 'Astral Greatsword', cost: 0, type: 'weapon', model: 'greatsword', damageMultiplier: 22, ownerOnly: true, description: 'Owner-only weapon · devastating charged strikes.' },
-  'owner-supernova-edge': { name: 'Supernova Edge', cost: 0, type: 'weapon', model: 'nova', damageMultiplier: 30, ownerOnly: true, description: 'Owner-only weapon · a star-forged damage multiplier.' },
-  'owner-reality-break': { name: 'Reality Break', cost: 0, type: 'ability', model: 'reality', abilityEffect: 'reality', damageAmount: 1000000, cooldownMs: 12000, ownerOnly: true, description: 'Owner-only ability · deal 1,000,000 damage in a reality-shattering blast.' }
+  'owner-astral-greatsword': { name: 'Astral Greatsword', cost: 0, type: 'weapon', model: 'astral-greatsword', damageMultiplier: 22, ownerOnly: true, description: 'Owner-only weapon · a constellation-forged cleaver.' },
+  'owner-supernova-edge': { name: 'Supernova Edge', cost: 0, type: 'weapon', model: 'supernova-edge', damageMultiplier: 30, ownerOnly: true, description: 'Owner-only weapon · a star-forged burst blade.' },
+  'owner-void-reaper': { name: 'Void Reaper', cost: 0, type: 'weapon', model: 'owner-void-reaper', damageMultiplier: 36, ownerOnly: true, description: 'Owner-only weapon · harvests rift energy with every strike.' },
+  'owner-celestial-lance': { name: 'Celestial Lance', cost: 0, type: 'weapon', model: 'celestial-lance', damageMultiplier: 40, ownerOnly: true, description: 'Owner-only weapon · a focused beam of astral force.' },
+  'owner-epoch-shatter': { name: 'Epoch Shatter', cost: 0, type: 'ability', model: 'epoch-shatter', abilityEffect: 'expose', durationMs: 12000, damageMultiplier: 1.5, cooldownMs: 30000, ownerOnly: true, description: 'Owner-only ability · expose the boss for 12 seconds; party attacks deal 50% more damage.' },
+  'owner-reality-break': { name: 'Reality Break', cost: 0, type: 'ability', model: 'reality', abilityEffect: 'reality', damageRatio: 0.3, cooldownMs: 12000, ownerOnly: true, description: 'Owner-only ability · shatter 30% of a boss’s maximum health.' },
+  'admin-reality-break': { name: 'Admin Reality Break', cost: 0, type: 'ability', model: 'admin-reality', abilityEffect: 'reality', damageRatio: 0.3, cooldownMs: 18000, adminOnly: true, description: 'Admin Vault ability · deal 30% of a boss’s maximum health.' }
 };
 const HALLOWEEN_RARITIES = [
   { key: 'pumpkin-baxter', name: 'Pumpkin Baxter', chance: 0.1, reward: 8500, color: '#fb923c', glowColor: '#fed7aa', halloweenOnly: true, isGlobal: true },
@@ -1189,6 +1194,10 @@ const TITLE_CATALOG = {
 function isAdministratorUser(user) {
   const username = String(user?.username || '').trim().toLowerCase();
   return Boolean(user?.is_admin || username === 'mr_fernanski' || username === 'testadmin');
+}
+
+function isOwnerUser(user) {
+  return Boolean(user?.is_owner || ['mr_fernanski', 'testadmin'].includes(normalizeUsername(user?.username)));
 }
 
 function hasAdminPanelAccess(user) {
@@ -1436,17 +1445,18 @@ async function findUser(username) {
       items,
       titles,
       redeemed_codes: normalizeList(user.redeemed_codes),
-      portal_unlocked: user.portal_unlocked || false,
+      portal_unlocked: true,
       active_title: user.active_title || null,
       created_at: user.created_at,
       last_login: user.last_login,
       rules_agreed_at: user.rules_agreed_at || null,
       is_admin: isAdministratorUser(user),
+      is_owner: ['mr_fernanski', 'testadmin'].includes(normalizeUsername(user.username)) || normalizeList(user.titles).includes('owner'),
       is_banned: user.is_banned || false,
       ban_reason: user.ban_reason || '',
-      sea_realm_unlocked: user.sea_realm_unlocked || false,
-      forge_realm_unlocked: user.forge_realm_unlocked || false,
-      rift_realm_unlocked: user.rift_realm_unlocked || false
+      sea_realm_unlocked: true,
+      forge_realm_unlocked: true,
+      rift_realm_unlocked: true
     };
   }
   const stored = inMemoryStore.users[normalized] || null;
@@ -1461,14 +1471,15 @@ async function findUser(username) {
     titles: getUnlockedTitles(stored),
     redeemed_codes: normalizeList(stored.redeemed_codes),
     is_admin: isAdministratorUser(stored),
+    is_owner: ['mr_fernanski', 'testadmin'].includes(normalizeUsername(stored.username)) || normalizeList(stored.titles).includes('owner'),
     is_banned: stored.is_banned || false,
     ban_reason: stored.ban_reason || '',
-    portal_unlocked: stored.portal_unlocked || false,
+    portal_unlocked: true,
     active_title: stored.active_title || null,
     rules_agreed_at: stored.rules_agreed_at || null,
-    sea_realm_unlocked: stored.sea_realm_unlocked || false,
-    forge_realm_unlocked: stored.forge_realm_unlocked || false,
-    rift_realm_unlocked: stored.rift_realm_unlocked || false
+    sea_realm_unlocked: true,
+    forge_realm_unlocked: true,
+    rift_realm_unlocked: true
   };
 }
 
@@ -1611,10 +1622,10 @@ async function ensureDatabase() {
       titles JSONB NOT NULL DEFAULT '[]'::jsonb,
       redeemed_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
       active_title TEXT,
-      portal_unlocked BOOLEAN NOT NULL DEFAULT false,
-      sea_realm_unlocked BOOLEAN NOT NULL DEFAULT false,
-      forge_realm_unlocked BOOLEAN NOT NULL DEFAULT false,
-      rift_realm_unlocked BOOLEAN NOT NULL DEFAULT false,
+      portal_unlocked BOOLEAN NOT NULL DEFAULT true,
+      sea_realm_unlocked BOOLEAN NOT NULL DEFAULT true,
+      forge_realm_unlocked BOOLEAN NOT NULL DEFAULT true,
+      rift_realm_unlocked BOOLEAN NOT NULL DEFAULT true,
       is_banned BOOLEAN NOT NULL DEFAULT false,
       ban_reason TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -1701,10 +1712,10 @@ async function ensureDatabase() {
       ADD COLUMN IF NOT EXISTS titles JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS redeemed_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS active_title TEXT,
-      ADD COLUMN IF NOT EXISTS portal_unlocked BOOLEAN NOT NULL DEFAULT false,
-      ADD COLUMN IF NOT EXISTS sea_realm_unlocked BOOLEAN NOT NULL DEFAULT false,
-      ADD COLUMN IF NOT EXISTS forge_realm_unlocked BOOLEAN NOT NULL DEFAULT false,
-      ADD COLUMN IF NOT EXISTS rift_realm_unlocked BOOLEAN NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS portal_unlocked BOOLEAN NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS sea_realm_unlocked BOOLEAN NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS forge_realm_unlocked BOOLEAN NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS rift_realm_unlocked BOOLEAN NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT false,
       ADD COLUMN IF NOT EXISTS ban_reason TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -1716,6 +1727,17 @@ async function ensureDatabase() {
     ALTER TABLE users
       ALTER COLUMN coins TYPE BIGINT USING coins::BIGINT,
       ALTER COLUMN spins TYPE BIGINT USING spins::BIGINT
+  `);
+  await executeQuery(`
+    ALTER TABLE users
+      ALTER COLUMN portal_unlocked SET DEFAULT true,
+      ALTER COLUMN sea_realm_unlocked SET DEFAULT true,
+      ALTER COLUMN forge_realm_unlocked SET DEFAULT true,
+      ALTER COLUMN rift_realm_unlocked SET DEFAULT true
+  `);
+  await executeQuery(`
+    UPDATE users SET portal_unlocked = true, sea_realm_unlocked = true,
+      forge_realm_unlocked = true, rift_realm_unlocked = true
   `);
   await executeQuery(`
     ALTER TABLE chat_messages
@@ -1754,12 +1776,13 @@ const GAME_EVENTS = {
     },
     'year-8-graduation': {
       title: 'Year 8 Graduation',
-      coinMultiplier: 1,
-      luckMultiplier: 1,
-      durationSeconds: 30,
+      coinMultiplier: 3,
+      bonusCoins: 2500,
+      luckMultiplier: 3,
+      durationSeconds: 60,
       panelOnly: true,
-      rewardSummary: 'The X Ticket for every player · 30-second farewell celebration',
-      description: 'Fireworks and a farewell message celebrate the Year 8s'
+      rewardSummary: '3× luck · 3× coins · +2,500 coins per roll · one X Ticket for every player',
+      description: 'A one-minute send-off with fireworks, a farewell message, boosted rolls, and an X Ticket for every player'
     },
     blackhole: {
       title: 'Blackhole',
@@ -2037,7 +2060,7 @@ function startGameEvent(eventName, initiatedBy, durationOverrideSeconds = null, 
   if (!config) return null;
   endActiveGameEvent();
   const durationSeconds = eventName === 'year-8-graduation'
-    ? 30
+    ? 60
     : source === 'panel'
     ? null
     : Number.isFinite(Number(durationOverrideSeconds)) && Number(durationOverrideSeconds) > 0
@@ -2558,10 +2581,10 @@ function sanitizeUser(user) {
     active_title: titles.includes(user.active_title) ? user.active_title : null,
     profile: getPublicProfile(user),
     active_effects: user.username ? getUserActiveEffects(user.username) : {},
-    portal_unlocked: user.portal_unlocked || false,
-    sea_realm_unlocked: user.sea_realm_unlocked || false,
-    forge_realm_unlocked: user.forge_realm_unlocked || false,
-    rift_realm_unlocked: user.rift_realm_unlocked || false,
+    portal_unlocked: true,
+    sea_realm_unlocked: true,
+    forge_realm_unlocked: true,
+    rift_realm_unlocked: true,
     accountAge: user.created_at ? new Date(user.created_at).toLocaleDateString() : '-',
     inventoryValue: calculateInventoryValue(inventory),
     inventoryTotal: Object.values(inventory.rarities).reduce((sum, count) => sum + (Number(count) || 0), 0),
@@ -2634,10 +2657,10 @@ app.post('/api/register', async (req, res) => {
     potions: { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 },
     items: { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 },
     titles: normalized.toLowerCase() === 'mr_fernanski' || normalized === 'testadmin' ? ['owner'] : [],
-    portal_unlocked: false,
-    sea_realm_unlocked: false,
-    forge_realm_unlocked: false,
-    rift_realm_unlocked: false,
+    portal_unlocked: true,
+    sea_realm_unlocked: true,
+    forge_realm_unlocked: true,
+    rift_realm_unlocked: true,
     is_admin: normalized.toLowerCase() === 'mr_fernanski' || normalized === 'testadmin',
     created_at: new Date().toISOString(),
     last_login: new Date().toISOString()
@@ -3207,24 +3230,9 @@ app.post('/api/realms/sea/unlock', async (req, res) => {
   try {
     const user = await findUser(req.session.username);
     if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
-    if (!user.portal_unlocked) return res.status(400).json({ success: false, error: 'Unlock the gateway with 10 Portal Fragments first.' });
-    if (user.sea_realm_unlocked) return res.json({ success: true, alreadyUnlocked: true, user: sanitizeUser(user) });
-
-    const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0 });
-    if ((Number(items.essence) || 0) < 1) {
-      return res.status(400).json({ success: false, error: '1 Sea Essence is required to permanently unlock the realm.' });
-    }
-    items.essence -= 1;
-    const titles = normalizeList(user.titles);
-    if (!titles.includes('tidekeeper')) titles.push('tidekeeper');
-
-    await updateUser(req.session.username, {
-      sea_realm_unlocked: true,
-      items: JSON.stringify(items),
-      titles: JSON.stringify(titles)
-    });
+    await updateUser(user.username, { portal_unlocked: true, sea_realm_unlocked: true });
     const updated = await findUser(req.session.username);
-    res.json({ success: true, user: sanitizeUser(updated) });
+    res.json({ success: true, alreadyUnlocked: Boolean(user.sea_realm_unlocked), user: sanitizeUser(updated) });
   } catch (error) {
     console.error('Sea Realm unlock error:', error.message || error);
     res.status(503).json({ success: false, error: 'Unable to unlock the realm. Please try again.' });
@@ -3236,17 +3244,9 @@ app.post('/api/realms/forge/unlock', async (req, res) => {
   try {
     const user = await findUser(req.session.username);
     if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
-    if (!user.portal_unlocked) return res.status(400).json({ success: false, error: 'Unlock the gateway with 10 Portal Fragments first.' });
-    if (user.forge_realm_unlocked) return res.json({ success: true, alreadyUnlocked: true, user: sanitizeUser(user) });
-    const items = normalizeRecord(user.items);
-    if ((Number(items.ancient_ore) || 0) < 1 || (Number(items.molten_rock) || 0) < 30) {
-      return res.status(400).json({ success: false, error: 'Forge Realm requires 1 Ancient Ore and 30 Molten Rock.' });
-    }
-    items.ancient_ore -= 1;
-    items.molten_rock -= 30;
-    await updateUser(req.session.username, { forge_realm_unlocked: true, items: JSON.stringify(items) });
+    await updateUser(user.username, { portal_unlocked: true, forge_realm_unlocked: true });
     const updated = await findUser(req.session.username);
-    res.json({ success: true, user: sanitizeUser(updated) });
+    res.json({ success: true, alreadyUnlocked: Boolean(user.forge_realm_unlocked), user: sanitizeUser(updated) });
   } catch (error) {
     console.error('Forge Realm unlock error:', error.message || error);
     res.status(503).json({ success: false, error: 'Unable to unlock the Forge Realm.' });
@@ -3256,22 +3256,11 @@ app.post('/api/realms/forge/unlock', async (req, res) => {
 app.post('/api/realms/rift/unlock', async (req, res) => {
   if (!req.session?.username) return res.status(401).json({ success: false, error: 'Unauthorized.' });
   try {
-    const releaseAt = getNextRiftReleaseAt();
-    if (Date.now() < releaseAt.getTime()) {
-      return res.status(423).json({ success: false, error: 'The Rift Realm opens Monday at 10pm NZ time.', releaseAt: releaseAt.toISOString() });
-    }
     const user = await findUser(req.session.username);
     if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
-    if (!user.portal_unlocked) return res.status(400).json({ success: false, error: 'Open the gateway before entering the Rift Realm.' });
-    if (user.rift_realm_unlocked) return res.json({ success: true, alreadyUnlocked: true, user: sanitizeUser(user) });
-    const items = normalizeRecord(user.items);
-    if ((Number(items.light_essence) || 0) < 10) return res.status(400).json({ success: false, error: 'The Rift Realm requires 10 Light Essence.' });
-    if ((Number(items.finn_energy) || 0) < 1) return res.status(400).json({ success: false, error: 'Defeat Corrupted Lord Finn to obtain 1 Finn Energy.' });
-    items.light_essence -= 10;
-    items.finn_energy -= 1;
-    await updateUser(req.session.username, { rift_realm_unlocked: true, items: JSON.stringify(items) });
+    await updateUser(user.username, { portal_unlocked: true, rift_realm_unlocked: true });
     const updated = await findUser(req.session.username);
-    res.json({ success: true, user: sanitizeUser(updated) });
+    res.json({ success: true, alreadyUnlocked: Boolean(user.rift_realm_unlocked), user: sanitizeUser(updated) });
   } catch (error) {
     console.error('Rift Realm unlock error:', error.message || error);
     res.status(503).json({ success: false, error: 'Unable to unlock the Rift Realm.' });
@@ -3313,7 +3302,7 @@ app.get('/api/rift/profile', async (req, res) => {
       success: true,
       profile: getRiftProfile(user),
       shop: Object.entries(RIFT_SHOP_ITEMS)
-        .filter(([, item]) => !item.ownerOnly || isAdministratorUser(user))
+        .filter(([, item]) => (!item.ownerOnly || isOwnerUser(user)) && (!item.adminOnly || isAdministratorUser(user)))
         .map(([key, item]) => ({ key, ...item })),
       quests: RIFT_QUESTS,
       quest: getRiftQuestState(user),
@@ -3417,7 +3406,8 @@ app.post('/api/rift/shop/buy', async (req, res) => {
   try {
     const user = await findUser(req.session.username);
     if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
-    if (item.ownerOnly && !isAdministratorUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the owner.' });
+    if (item.ownerOnly && !isOwnerUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the Owner Vault.' });
+    if (item.adminOnly && !isAdministratorUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the Admin Vault.' });
     const items = normalizeRecord(user.items);
     const shards = Math.max(0, Math.floor(Number(items.rift_shards ?? items.rift_coins) || 0));
     if (shards < item.cost) return res.status(400).json({ success: false, error: 'Not enough Rift Shards.' });
@@ -3461,7 +3451,8 @@ app.post('/api/rift/shop/equip', async (req, res) => {
   try {
     const user = await findUser(req.session.username);
     if (!user?.rift_realm_unlocked) return res.status(403).json({ success: false, error: 'Unlock the Rift Realm first.' });
-    if (item.ownerOnly && !isAdministratorUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the owner.' });
+    if (item.ownerOnly && !isOwnerUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the Owner Vault.' });
+    if (item.adminOnly && !isAdministratorUser(user)) return res.status(403).json({ success: false, error: 'That Rift item is reserved for the Admin Vault.' });
     const items = normalizeRecord(user.items);
     const inventoryKey = item.type === 'weapon' ? 'rift_weapons' : 'rift_abilities';
     const equippedKey = item.type === 'weapon' ? 'rift_weapon' : 'rift_ability';
@@ -3620,16 +3611,15 @@ app.post('/api/enter-dimension', async (req, res) => {
 
   try {
     const user = await findUser(req.session.username);
-    const unlocked = dimension === 'deep-sea'
-      ? user?.sea_realm_unlocked
-      : dimension === 'forge-realm'
-        ? user?.forge_realm_unlocked
-        : user?.rift_realm_unlocked;
-    if (!user?.portal_unlocked || !unlocked) {
-      const realmName = dimension === 'deep-sea' ? 'Sea' : dimension === 'forge-realm' ? 'Forge' : 'Rift';
-      return res.status(403).json({ success: false, error: `Unlock the ${realmName} Realm before entering.` });
-    }
-    res.json({ success: true, user: sanitizeUser(user) });
+    if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
+    await updateUser(user.username, {
+      portal_unlocked: true,
+      sea_realm_unlocked: true,
+      forge_realm_unlocked: true,
+      rift_realm_unlocked: true
+    });
+    const updated = await findUser(user.username);
+    res.json({ success: true, user: sanitizeUser(updated) });
   } catch (error) {
     console.error('Enter dimension error:', error);
     res.status(500).json({ success: false, error: 'Unable to enter dimension.' });
@@ -4328,25 +4318,15 @@ app.post('/api/unlock-portal', async (req, res) => {
 
   try {
     const user = await findUser(req.session.username);
-    const items = typeof user.items === 'string' ? JSON.parse(user.items) : (user.items || {});
-
-    if ((items.fragments || 0) < 10) {
-      return res.json({ success: false, error: 'Need 10 Portal Fragments.' });
-    }
-
-    items.fragments -= 10;
-    const titles = typeof user.titles === 'string' ? JSON.parse(user.titles) : (user.titles || []);
-    if (!titles.includes('portalmancer')) {
-      titles.push('portalmancer');
-    }
-
-    await updateUser(req.session.username, {
+    if (!user) return res.status(404).json({ success: false, error: 'User not found.' });
+    await updateUser(user.username, {
       portal_unlocked: true,
-      items: JSON.stringify(items),
-      titles: JSON.stringify(titles)
+      sea_realm_unlocked: true,
+      forge_realm_unlocked: true,
+      rift_realm_unlocked: true
     });
 
-    const updated = await findUser(req.session.username);
+    const updated = await findUser(user.username);
     res.json({ success: true, user: sanitizeUser(updated) });
   } catch (error) {
     console.error('Portal unlock error:', error);
@@ -5202,7 +5182,7 @@ io.on('connection', async (socket) => {
   socket.on('rift-raid-force-start', async () => {
     if (!socket.data.riftJoined || !socketUsername || socket.data.isBanned) return;
     const user = await findUser(socketUsername);
-    if (!isAdministratorUser(user)) {
+    if (!isOwnerUser(user)) {
       socket.emit('rift-error', { error: 'Only the owner can force-start a Rift raid.' });
       return;
     }
@@ -5357,7 +5337,8 @@ io.on('connection', async (socket) => {
     const weaponMultiplier = weapon?.type === 'weapon' ? weapon.damageMultiplier : 1;
     const abilityBuff = battle.abilityBuffs.get(usernameKey);
     const abilityMultiplier = abilityBuff && abilityBuff.endsAt > Date.now() && abilityBuff.hits > 0 ? abilityBuff.multiplier : 1;
-    let damage = Math.round((55 + profile.stats.damage * 12) * Math.min(99, damageMultiplier * (Number(weaponMultiplier) || 1) * abilityMultiplier));
+    const exposedMultiplier = battle.exposedUntil > Date.now() ? battle.exposedMultiplier || 1.3 : 1;
+    let damage = Math.round((55 + profile.stats.damage * 12) * Math.min(99, damageMultiplier * (Number(weaponMultiplier) || 1) * abilityMultiplier * exposedMultiplier));
     if (battle.isRaid) damage = Math.min(damage, Math.max(1, Math.floor(battle.maxHp * 0.02)));
     if (abilityMultiplier > 1 && abilityBuff) {
       abilityBuff.hits -= 1;
@@ -5391,7 +5372,9 @@ io.on('connection', async (socket) => {
     const items = normalizeRecord(user.items);
     const abilityKey = String(items.rift_ability || '');
     const ability = RIFT_SHOP_ITEMS[abilityKey];
-    if (!ability || ability.type !== 'ability' || (ability.ownerOnly && !isAdministratorUser(user))) {
+    if (!ability || ability.type !== 'ability'
+      || (ability.ownerOnly && !isOwnerUser(user))
+      || (ability.adminOnly && !isAdministratorUser(user))) {
       socket.emit('rift-error', { error: 'Equip a Rift ability before using it.' });
       return;
     }
@@ -5418,10 +5401,12 @@ io.on('connection', async (socket) => {
       battle.stunHits = 0;
       battle.projectiles = [];
       endsAt = battle.stateUntil;
+    } else if (ability.abilityEffect === 'expose') {
+      battle.exposedUntil = now + ability.durationMs;
+      battle.exposedMultiplier = Math.min(1.75, Math.max(1, Number(ability.damageMultiplier) || 1.3));
+      endsAt = battle.exposedUntil;
     } else if (['damage', 'reality', 'winter'].includes(ability.abilityEffect)) {
-      damage = ability.abilityEffect === 'reality'
-        ? Math.min(battle.hp, Math.max(1, Math.floor(Number(ability.damageAmount) || 1000000)))
-        : Math.max(1, Math.floor(battle.maxHp * ability.damageRatio));
+      damage = Math.max(1, Math.floor(battle.maxHp * Number(ability.damageRatio || 0)));
       if (battle.isRaid && ability.abilityEffect !== 'reality') damage = Math.min(damage, Math.max(1, Math.floor(battle.maxHp * 0.02)));
       battle.hp = Math.max(0, battle.hp - damage);
       if (ability.abilityEffect === 'winter') {
