@@ -144,6 +144,7 @@ const riftState = {
   partyId: null,
   party: null,
   position: { x: 50, y: 82 },
+  mapDestination: null,
   positionSynced: false,
   velocity: { x: 0, y: 0 },
   serverCorrection: null,
@@ -967,12 +968,6 @@ function setupPortalUI() {
 }
 
 function tryUnlockPortal() {
-  const fragments = gameState.itemInventory.fragments || 0;
-  if (fragments < 10) {
-    showPopup(`Need ${10 - fragments} more Portal Fragments`, 'error');
-    return;
-  }
-
   handleAPI('/api/unlock-portal', { method: 'POST' }).then(response => {
     if (response.success) {
       currentUser = response.user;
@@ -989,7 +984,7 @@ function tryUnlockPortal() {
       setTimeout(() => fade.style.opacity = '0', 2100);
       setTimeout(() => fade.remove(), 4100);
 
-      showPopup('Portal Unlocked! Explore the Deep Sea...');
+      showPopup('The Realm Portal is open. Every realm is free to enter.');
     } else {
       showPopup(response.error || 'Failed to unlock portal', 'error');
     }
@@ -997,10 +992,6 @@ function tryUnlockPortal() {
 }
 
 async function showDimensions() {
-  if (!gameState.portalUnlocked) {
-    showPopup('Portal is locked. Get 10 Portal Fragments!', 'error');
-    return;
-  }
   renderRealmSelector();
   document.getElementById('realm-selector')?.classList.remove('hidden');
 }
@@ -1018,55 +1009,30 @@ function renderRealmSelector() {
   const status = document.getElementById('sea-realm-status');
   if (!action || !status) return;
   const unlocked = gameState.seaRealmUnlocked;
-  const essence = Number(gameState.itemInventory.essence) || 0;
-  action.textContent = unlocked ? 'ENTER REALM' : 'UNLOCK & ENTER · 1 ESSENCE';
-  action.disabled = !unlocked && essence < 1;
+  action.textContent = 'ENTER REALM';
+  action.disabled = false;
   const cooldownMs = gameState.dive?.remaining === 0 ? Math.max(0, Number(gameState.dive.cooldownUntil) - Date.now()) : 0;
   const cooldownText = cooldownMs ? ` · New dive in ${formatDiveTime(cooldownMs)}` : '';
-  status.textContent = unlocked ? `Permanently unlocked · entry is free${cooldownText}` : `${essence} Sea Essence available · unlock costs 1`;
+  status.textContent = `Free access for every player${cooldownText}`;
   const forgeAction = document.getElementById('forge-realm-action');
   const forgeStatus = document.getElementById('forge-realm-status');
-  const forgeUnlocked = gameState.forgeRealmUnlocked;
-  const molten = Number(gameState.itemInventory.molten_rock) || 0;
-  const ore = Number(gameState.itemInventory.ancient_ore) || 0;
   if (forgeAction) {
-    forgeAction.textContent = forgeUnlocked ? 'ENTER FORGE' : 'UNLOCK · 1 ORE + 30 ROCK';
-    forgeAction.disabled = !forgeUnlocked && (ore < 1 || molten < 30);
+    forgeAction.textContent = 'ENTER FORGE';
+    forgeAction.disabled = false;
   }
-  if (forgeStatus) forgeStatus.textContent = forgeUnlocked
-    ? 'Permanently unlocked · entry is free'
-    : `${ore}/1 Ancient Ore · ${molten}/30 Molten Rock`;
+  if (forgeStatus) forgeStatus.textContent = 'Free access for every player';
 
   const riftAction = document.getElementById('rift-realm-action');
   const riftStatus = document.getElementById('rift-realm-status');
-  const riftUnlocked = gameState.riftRealmUnlocked;
-  const releaseAt = getNextRiftReleaseTime();
-  const releaseRemaining = releaseAt.getTime() - Date.now();
-  const released = releaseRemaining <= 0;
-  const lightEssence = Number(gameState.itemInventory.light_essence) || 0;
-  const finnEnergy = Number(gameState.itemInventory.finn_energy) || 0;
   if (riftAction) {
-    riftAction.disabled = riftUnlocked ? false : !released || lightEssence < 10 || finnEnergy < 1;
-    riftAction.textContent = riftUnlocked
-      ? 'ENTER RIFT REALM'
-      : released
-        ? 'UNLOCK · 10 LIGHT ESSENCE + 1 FINN ENERGY'
-        : 'SEALED UNTIL MONDAY · 10PM NZ';
+    riftAction.disabled = false;
+    riftAction.textContent = 'ENTER RIFT REALM';
   }
-  if (riftStatus) {
-    if (riftUnlocked) riftStatus.textContent = 'Permanently unlocked · Rift chests available';
-    else if (!released) riftStatus.textContent = `Releases in ${formatDiveTime(releaseRemaining)} · NZ time`;
-    else riftStatus.textContent = `${lightEssence}/10 Light Essence · ${finnEnergy}/1 Finn Energy`;
-  }
+  if (riftStatus) riftStatus.textContent = 'Free access for every player';
 }
 
 async function enterOrUnlockSeaRealm() {
   if (isEnteringDimension) return;
-  if (!gameState.seaRealmUnlocked && (Number(gameState.itemInventory.essence) || 0) < 1) {
-    showPopup('1 Sea Essence is required to permanently unlock this realm.', 'error');
-    return;
-  }
-
   const action = document.getElementById('sea-realm-action');
   isEnteringDimension = true;
   if (action) {
@@ -1136,6 +1102,7 @@ function enterRiftRealm() {
   document.getElementById('rift-realm-screen')?.classList.remove('hidden');
   gameState.currentDimension = 'rift-realm';
   riftState.position = { x: 50, y: 82 };
+  riftState.mapDestination = null;
   riftState.positionSynced = false;
   riftState.battle = null;
   riftRenderProfile();
@@ -1326,8 +1293,14 @@ function riftRenderShop() {
   if (!container) return;
   const tabs = document.getElementById('rift-shop-tabs');
   const ownerTab = tabs?.querySelector('[data-rift-shop-tab="owner"]');
+  const adminTab = tabs?.querySelector('[data-rift-shop-tab="admin"]');
   const hasOwnerItems = riftState.shop.some(item => item.ownerOnly);
+  const hasAdminItems = riftState.shop.some(item => item.adminOnly);
   ownerTab?.classList.toggle('hidden', !hasOwnerItems);
+  adminTab?.classList.toggle('hidden', !hasAdminItems);
+  if ((riftState.shopCategory === 'owner' && !hasOwnerItems) || (riftState.shopCategory === 'admin' && !hasAdminItems)) {
+    riftState.shopCategory = 'weapons';
+  }
   tabs?.querySelectorAll('[data-rift-shop-tab]').forEach(button => {
     const active = button.dataset.riftShopTab === riftState.shopCategory;
     button.classList.toggle('active', active);
@@ -1336,7 +1309,8 @@ function riftRenderShop() {
   container.replaceChildren();
   const visibleItems = riftState.shop.filter(item => {
     if (riftState.shopCategory === 'owner') return item.ownerOnly;
-    if (item.ownerOnly) return false;
+    if (riftState.shopCategory === 'admin') return item.adminOnly;
+    if (item.ownerOnly || item.adminOnly) return false;
     if (riftState.shopCategory === 'weapons') return item.type === 'weapon';
     if (riftState.shopCategory === 'abilities') return item.type === 'ability';
     return Boolean(item.inventoryKey);
@@ -1352,7 +1326,7 @@ function riftRenderShop() {
     } else if (item.type === 'ability') {
       const model = document.createElement('span');
       model.className = `rift-item-model is-ability model-${item.model || 'nova'}`;
-      const symbols = { shield: '◉', damage: '✦', surge: '⏳', heal: '✚', stasis: '❄', winter: '❄', reality: '∞' };
+      const symbols = { shield: '◉', damage: '✦', surge: '⏳', heal: '✚', stasis: '❄', winter: '❄', reality: '∞', expose: '⌁' };
       model.textContent = symbols[item.abilityEffect] || '✧';
       row.appendChild(model);
     } else {
@@ -1405,19 +1379,23 @@ function riftRenderShop() {
 }
 
 const RIFT_WEAPON_SHAPES = {
-  sword: 'M24 2 32 19 28 31 20 31 16 19Z',
-  crystal: 'M24 2 34 15 28 31 20 31 14 15Z',
-  greatsword: 'M24 1 36 15 31 32 17 32 12 15Z',
-  spear: 'M24 1 29 23 24 30 19 23Z',
-  scythe: 'M24 4C42 5 43 20 29 23 37 15 32 10 24 12Z',
-  bow: 'M17 3C37 10 37 38 17 45C29 32 29 16 17 3Z',
-  axe: 'M24 8 38 7 34 22 27 28 19 23 14 17Z',
-  staff: 'M21 7 27 7 27 42 21 42Z M24 2 30 8 24 14 18 8Z',
-  'twin-blades': 'M15 4 22 19 18 24 12 17Z M33 24 40 39 34 43 28 35Z',
-  hammer: 'M14 4H34L39 13 34 20H14L9 13Z M22 19H27V43H22Z',
-  trident: 'M23 13H27V44H23Z M23 3 19 13 16 3 12 5 18 20 32 20 38 5 34 3 31 13 27 3Z',
-  nova: 'M24 2 29 16 43 10 34 23 47 29 32 31 37 46 25 36 15 47 17 32 2 28 17 22 12 8Z',
-  singularity: 'M24 2C37 2 43 12 40 24 37 38 26 45 14 39 3 33 4 20 10 12 15 5 22 3 24 2Z'
+  riftblade: 'M25 1 31 8 28 20 32 27 26 32 21 28 23 20 19 10Z',
+  'prism-edge': 'M24 1 31 11 28 18 35 25 27 32 24 28 20 32 13 24 20 17 17 10Z',
+  finnbreaker: 'M24 1 39 12 33 24 31 32 17 32 15 24 9 12Z',
+  'rift-spear': 'M24 1 31 13 27 19 27 37 21 37 21 19 17 13Z',
+  'void-scythe': 'M25 2C43 2 47 17 34 24 41 13 33 8 25 11 19 14 16 22 13 30L8 28C11 12 17 3 25 2Z',
+  'storm-bow': 'M15 2C37 9 38 39 15 46C27 34 29 14 15 2Z',
+  'ember-axe': 'M24 7 31 10 43 7 41 21 33 27 29 35 20 30 13 24 6 13 18 15Z',
+  'oracle-staff': 'M21 4 27 4 27 42 21 42ZM24 1 30 8 24 15 18 8ZM21 20 14 24 21 28ZM27 20 34 24 27 28Z',
+  'twin-shards': 'M15 2 24 17 19 24 12 16ZM33 24 42 40 35 46 28 31Z',
+  'star-hammer': 'M14 2 34 2 41 12 34 21 29 24 29 43 21 43 21 24 14 21 7 12Z',
+  'abyss-trident': 'M22 18 26 18 26 45 22 45ZM22 2 18 15 13 4 8 6 15 23 33 23 40 6 35 4 30 15 26 2Z',
+  'rift-nova': 'M24 1 28 14 40 7 34 20 47 24 34 29 41 41 28 35 24 48 20 35 7 41 14 29 1 24 14 20 8 7 20 14Z',
+  singularity: 'M24 2C36 2 44 11 42 23 40 37 29 45 17 41 4 37 2 24 8 14 12 7 18 3 24 2Z M24 11C30 15 32 19 30 25 27 31 22 33 18 29 22 27 24 23 21 19Z',
+  'astral-greatsword': 'M24 1 34 9 31 18 36 25 31 32 17 32 12 25 17 18 14 9ZM21 32H27V46H21Z',
+  'supernova-edge': 'M24 1 29 12 42 5 36 18 48 24 36 30 42 43 29 36 24 48 19 36 6 43 12 30 0 24 12 18 6 5 19 12Z',
+  'owner-void-reaper': 'M28 1C40 5 43 18 34 25 29 29 23 27 19 33L14 30C18 20 27 18 32 20 37 14 33 8 26 7ZM20 29 26 32 17 47 12 44Z',
+  'celestial-lance': 'M24 1 31 13 27 18 27 44 21 44 21 18 17 13ZM24 7 25 15 32 20 25 21 24 30 22 21 15 20 22 15Z'
 };
 
 function riftCreateWeaponGraphic(model) {
@@ -1427,9 +1405,10 @@ function riftCreateWeaponGraphic(model) {
   svg.setAttribute('aria-hidden', 'true');
   const blade = document.createElementNS(namespace, 'path');
   blade.setAttribute('class', 'weapon-blade');
-  blade.setAttribute('d', RIFT_WEAPON_SHAPES[model] || RIFT_WEAPON_SHAPES.sword);
+  blade.setAttribute('d', RIFT_WEAPON_SHAPES[model] || RIFT_WEAPON_SHAPES.riftblade);
+  if (model === 'singularity') blade.setAttribute('fill-rule', 'evenodd');
   svg.appendChild(blade);
-  if (model !== 'bow') {
+  if (!String(model).includes('bow')) {
     const hilt = document.createElementNS(namespace, 'path');
     hilt.setAttribute('class', 'weapon-hilt');
     hilt.setAttribute('d', 'M12 30H36L33 34H15Z');
@@ -1941,6 +1920,23 @@ function riftBindControls() {
   if (document.documentElement.dataset.riftControlsBound) return;
   document.documentElement.dataset.riftControlsBound = 'true';
   document.getElementById('rift-exit')?.addEventListener('click', exitRiftRealm);
+  document.getElementById('rift-map')?.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button,[role="dialog"]') || riftState.battle) return;
+    const map = event.currentTarget;
+    const bounds = map.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const destination = {
+      x: Math.max(5, Math.min(95, (event.clientX - bounds.left) / bounds.width * 100)),
+      y: Math.max(8, Math.min(92, (event.clientY - bounds.top) / bounds.height * 100))
+    };
+    riftState.mapDestination = destination;
+    const marker = document.getElementById('rift-map-destination');
+    if (marker) {
+      marker.style.left = `${destination.x}%`;
+      marker.style.top = `${destination.y}%`;
+      marker.classList.remove('hidden');
+    }
+  });
   document.querySelectorAll('[data-rift-npc]').forEach(button => {
     button.addEventListener('click', () => {
       riftInteractWithNpc(button.dataset.riftNpc);
@@ -2203,6 +2199,8 @@ function riftBindControls() {
     const battle = event.detail;
     if (!battle?.battleId) return;
     riftState.battle = battle;
+    riftState.mapDestination = null;
+    document.getElementById('rift-map-destination')?.classList.add('hidden');
     const localName = String(currentUser?.username || '').toLowerCase();
     const local = battle.party?.find(player => String(player.username).toLowerCase() === localName);
     riftState.battlePosition = { x: Number(local?.x) || 50, y: Number(local?.y) || 82 };
@@ -2337,20 +2335,31 @@ function riftBindControls() {
     if (battlefield) {
       const realityBreak = abilityUse.effect === 'reality';
       const flash = document.createElement('span');
-      const colors = { shield: '#67e8f9', damage: '#c084fc', surge: '#fbbf24', heal: '#4ade80', stasis: '#a5b4fc', winter: '#bae6fd', reality: '#fbbf24' };
-      flash.className = `rift-ability-flash${realityBreak ? ' is-reality-break' : ''}`;
-      flash.style.setProperty('--ability-color', colors[abilityUse.effect] || '#67e8f9');
-      if (realityBreak) {
-        const title = document.createElement('strong');
-        title.className = 'rift-reality-break-title';
-        title.textContent = 'REALITY BREAK';
-        const damage = document.createElement('span');
-        damage.className = 'rift-reality-break-damage';
-        damage.textContent = `-${Number(abilityUse.damage || 0).toLocaleString()} HP`;
-        flash.append(title, damage);
-      }
+      const presentations = {
+        shield: ['AEGIS WARD', 'SHIELD ACTIVE', '#67e8f9', '⬡'],
+        damage: ['RIFT NOVA', `-${Number(abilityUse.damage || 0).toLocaleString()} HP`, '#c084fc', '✦'],
+        surge: ['CHRONO SURGE', 'THREE STRIKES CHARGED', '#fbbf24', '⌛'],
+        heal: ['ECHO MEND', 'PARTY RESTORED', '#4ade80', '✚'],
+        stasis: ['STASIS FIELD', 'BOSS INTERRUPTED', '#a5b4fc', '❄'],
+        winter: ['WINTER STAR', `-${Number(abilityUse.damage || 0).toLocaleString()} HP · PARTY HEALED`, '#bae6fd', '❄'],
+        reality: ['REALITY BREAK', `-${Number(abilityUse.damage || 0).toLocaleString()} HP`, '#fbbf24', '∞'],
+        expose: ['RIFT EXPOSED', 'PARTY DAMAGE BOOSTED', '#fb7185', '⌁']
+      };
+      const [titleText, detailText, color, symbol] = presentations[abilityUse.effect] || ['RIFT ABILITY', 'ABILITY ACTIVATED', '#67e8f9', '✦'];
+      flash.className = `rift-ability-flash is-${String(abilityUse.effect || 'unknown')}${realityBreak ? ' is-reality-break' : ''}`;
+      flash.style.setProperty('--ability-color', color);
+      const emblem = document.createElement('span');
+      emblem.className = 'rift-ability-impact-emblem';
+      emblem.textContent = symbol;
+      const title = document.createElement('strong');
+      title.className = realityBreak ? 'rift-reality-break-title' : 'rift-ability-impact-title';
+      title.textContent = titleText;
+      const detail = document.createElement('span');
+      detail.className = realityBreak ? 'rift-reality-break-damage' : 'rift-ability-impact-detail';
+      detail.textContent = detailText;
+      flash.append(emblem, title, detail);
       battlefield.appendChild(flash);
-      setTimeout(() => flash.remove(), realityBreak ? 1900 : 750);
+      setTimeout(() => flash.remove(), realityBreak ? 1900 : 1450);
     }
     riftUpdateAbilityButton();
   });
@@ -2399,11 +2408,26 @@ function riftMovementFrame(timestamp) {
     y: Number(riftHeldKeys.has('s') || riftHeldKeys.has('arrowdown')) - Number(riftHeldKeys.has('w') || riftHeldKeys.has('arrowup'))
   };
   const movingInBattle = Boolean(riftState.battle && battlefield && !document.getElementById('rift-boss-arena')?.classList.contains('hidden'));
+  if (inputDirection.x || inputDirection.y) riftState.mapDestination = null;
+  let walkDirection = inputDirection;
+  if (!movingInBattle && riftState.mapDestination) {
+    const dx = riftState.mapDestination.x - riftState.position.x;
+    const dy = riftState.mapDestination.y - riftState.position.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance <= 0.8) {
+      riftState.mapDestination = null;
+      walkDirection = { x: 0, y: 0 };
+    } else {
+      walkDirection = { x: dx / distance, y: dy / distance };
+    }
+  }
+  const marker = document.getElementById('rift-map-destination');
+  marker?.classList.toggle('hidden', !riftState.mapDestination || movingInBattle);
   const dashing = movingInBattle && timestamp < riftDashUntil;
-  const direction = dashing ? riftDashDirection : inputDirection;
-  if ((inputDirection.x || inputDirection.y) && !dashing) {
-    const length = Math.hypot(inputDirection.x, inputDirection.y) || 1;
-    riftLastMoveDirection = { x: inputDirection.x / length, y: inputDirection.y / length };
+  const direction = dashing ? riftDashDirection : walkDirection;
+  if ((walkDirection.x || walkDirection.y) && !dashing) {
+    const length = Math.hypot(walkDirection.x, walkDirection.y) || 1;
+    riftLastMoveDirection = { x: walkDirection.x / length, y: walkDirection.y / length };
   }
   riftUpdateDashButton(timestamp);
   const target = movingInBattle ? riftState.battlePosition : riftState.position;
@@ -3149,10 +3173,10 @@ function updateUI(user) {
   gameState.userTitles = user.titles || [];
   gameState.activeTitle = user.active_title || null;
   gameState.activeEffects = user.active_effects || {};
-  gameState.portalUnlocked = user.portal_unlocked || false;
-  gameState.seaRealmUnlocked = user.sea_realm_unlocked || false;
-  gameState.forgeRealmUnlocked = user.forge_realm_unlocked || false;
-  gameState.riftRealmUnlocked = user.rift_realm_unlocked || false;
+  gameState.portalUnlocked = true;
+  gameState.seaRealmUnlocked = true;
+  gameState.forgeRealmUnlocked = true;
+  gameState.riftRealmUnlocked = true;
     window.updateGatewayWatch?.();
   
   const usernameDisplay = document.getElementById('game-username');
@@ -4525,17 +4549,20 @@ function showYear8Graduation(event) {
   overlay.className = 'year8-graduation-overlay';
   overlay.setAttribute('role', 'status');
   overlay.setAttribute('aria-live', 'polite');
+  const kicker = document.createElement('span');
+  kicker.className = 'year8-graduation-kicker';
+  kicker.textContent = 'ONE LAST SPARK · ONE NEW BEGINNING';
   const title = document.createElement('strong');
-  title.textContent = 'YEAR 8 GRADUATION';
+  title.textContent = 'YEAR 8 · ONE LAST SPARK';
   const line = document.createElement('p');
-  overlay.append(title, line);
-  for (let index = 0; index < 14; index += 1) {
+  overlay.append(kicker, title, line);
+  for (let index = 0; index < 28; index += 1) {
     const firework = document.createElement('i');
     firework.className = 'graduation-firework';
     firework.style.setProperty('--firework-left', `${6 + Math.random() * 88}%`);
     firework.style.setProperty('--firework-top', `${8 + Math.random() * 78}%`);
-    firework.style.setProperty('--firework-delay', `${Math.random() * -1.7}s`);
-    firework.style.setProperty('--firework-color', ['#fbbf24', '#38bdf8', '#f472b6', '#4ade80'][index % 4]);
+    firework.style.setProperty('--firework-delay', `${Math.random() * -2.4}s`);
+    firework.style.setProperty('--firework-color', ['#fbbf24', '#38bdf8', '#f472b6', '#4ade80', '#e0f2fe'][index % 5]);
     overlay.appendChild(firework);
   }
   document.body.appendChild(overlay);
@@ -4543,15 +4570,15 @@ function showYear8Graduation(event) {
   let lastLine = -1;
   const updateLine = () => {
     const elapsed = Math.max(0, Date.now() - startedAt);
-    if (elapsed >= 30000) {
+    if (elapsed >= 60000) {
       clearInterval(year8GraduationTimer);
       year8GraduationTimer = null;
       return;
     }
-    const index = Math.min(YEAR_8_FAREWELL_LINES.length - 1, Math.floor(elapsed / 5000));
+    const index = Math.min(YEAR_8_FAREWELL_LINES.length - 1, Math.floor(elapsed / 10000));
     if (index !== lastLine) {
       lastLine = index;
-      line.textContent = `Lord Finn: ${YEAR_8_FAREWELL_LINES[index]}`;
+      line.textContent = `LORD FINN · ${YEAR_8_FAREWELL_LINES[index]}`;
     }
   };
   updateLine();
@@ -4566,12 +4593,18 @@ function showYear8GraduationFinale() {
   finale.setAttribute('role', 'status');
   finale.setAttribute('aria-live', 'polite');
   const title = document.createElement('strong');
-  title.textContent = 'End of an era, once again!';
+  title.textContent = 'Carry the light forward';
   const message = document.createElement('p');
-  message.textContent = 'Farewell, Year 8s. Thank you for the memories, the friendships, and everything you brought to this community. This is not the end of your story — just the start of the next chapter.';
+  message.textContent = 'To every Year 8: thank you for the stories, the friendships, the brave first tries, and the moments that made this community yours. Take what you have built together into your next chapter. You will always be part of this story.';
   finale.append(title, message);
   document.body.appendChild(finale);
-  year8GraduationFinalTimer = setTimeout(() => finale.remove(), 10000);
+  year8GraduationFinalTimer = setTimeout(() => {
+    finale.classList.add('is-flashing');
+    year8GraduationFinalTimer = setTimeout(() => {
+      finale.remove();
+      year8GraduationFinalTimer = null;
+    }, 700);
+  }, 10000);
 }
 
 function applyThemeEvent(eventData, legacyInitiatedBy = 'Admin') {
