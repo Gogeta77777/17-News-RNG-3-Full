@@ -7345,6 +7345,63 @@
             .rift-reality-break-damage { font-size: 1.6rem; }
         }
         @media (prefers-reduced-motion: reduce) { .rift-ability-flash.is-reality-break,.rift-ability-flash.is-reality-break::before,.rift-ability-flash.is-reality-break::after { animation-duration: .01ms !important; } }
+        .rift-item-model.model-riftblade,.rift-battle-weapon.model-riftblade { --item-color:#67e8f9; }
+        .rift-item-model.model-prism-edge,.rift-battle-weapon.model-prism-edge { --item-color:#f0abfc; }
+        .rift-item-model.model-finnbreaker,.rift-battle-weapon.model-finnbreaker { --item-color:#fb7185; }
+        .rift-item-model.model-rift-spear,.rift-battle-weapon.model-rift-spear { --item-color:#86efac; }
+        .rift-item-model.model-void-scythe,.rift-battle-weapon.model-void-scythe { --item-color:#c4b5fd; }
+        .rift-item-model.model-storm-bow,.rift-battle-weapon.model-storm-bow { --item-color:#67e8f9; }
+        .rift-item-model.model-ember-axe,.rift-battle-weapon.model-ember-axe { --item-color:#fdba74; }
+        .rift-item-model.model-oracle-staff,.rift-battle-weapon.model-oracle-staff { --item-color:#fcd34d; }
+        .rift-item-model.model-twin-shards,.rift-battle-weapon.model-twin-shards { --item-color:#e879f9; }
+        .rift-item-model.model-star-hammer,.rift-battle-weapon.model-star-hammer { --item-color:#fca5a5; }
+        .rift-item-model.model-abyss-trident,.rift-battle-weapon.model-abyss-trident { --item-color:#5eead4; }
+        .rift-item-model.model-rift-nova,.rift-battle-weapon.model-rift-nova { --item-color:#fef08a; }
+        .rift-item-model.model-astral-greatsword,.rift-battle-weapon.model-astral-greatsword { --item-color:#c4b5fd; }
+        .rift-item-model.model-supernova-edge,.rift-battle-weapon.model-supernova-edge { --item-color:#fbbf24; }
+        .rift-item-model.model-owner-void-reaper,.rift-battle-weapon.model-owner-void-reaper { --item-color:#f472b6; }
+        .rift-item-model.model-celestial-lance,.rift-battle-weapon.model-celestial-lance { --item-color:#a5f3fc; }
+        .rift-item-model.model-echo-seal,.rift-item-model.model-epoch-shatter,.rift-item-model.model-admin-reality { --item-color:#fb7185; }
+        .rift-map { cursor: crosshair; }
+        .rift-map-destination { position: absolute; z-index: 4; width: 18px; height: 18px; border: 2px solid #ecfeff; border-radius: 50%; background: rgba(34,211,238,.35); box-shadow: 0 0 0 5px rgba(34,211,238,.16),0 0 20px #67e8f9; pointer-events: none; transform: translate(-50%,-50%); animation: riftDestinationPing 1s ease-out infinite; }
+        .rift-map-destination.hidden { display: none; }
+        @keyframes riftDestinationPing { 50% { box-shadow: 0 0 0 10px rgba(34,211,238,.05),0 0 24px #67e8f9; } }
+        .rift-npc-art { position: relative; isolation: isolate; width: 40px; height: 46px; border-radius: 16px 16px 8px 8px; animation: riftNpcIdle 2.8s ease-in-out infinite alternate; }
+        .rift-npc-art::before { position: absolute; z-index: -1; inset: -7px -5px; border: 1px solid color-mix(in srgb,var(--npc-glow,#c4b5fd) 55%,transparent); border-radius: 48% 48% 30% 30%; box-shadow: 0 0 16px color-mix(in srgb,var(--npc-glow,#c4b5fd) 32%,transparent); content: ''; animation: riftNpcHalo 6s linear infinite; }
+        .rift-npc-shop .rift-npc-art { --npc-glow:#fbbf24; border-radius: 8px 8px 14px 14px; }
+        .rift-npc-exchange .rift-npc-art { --npc-glow:#34d399; border-radius: 50% 50% 8px 8px; }
+        .rift-npc-profile .rift-npc-art { --npc-glow:#c4b5fd; border-radius: 40% 40% 12px 12px; }
+        .rift-npc-party .rift-npc-art { --npc-glow:#60a5fa; border-radius: 50%; }
+        .rift-npc-keeper .rift-npc-art { --npc-glow:#fbbf24; border-radius: 15px 15px 6px 6px; }
+        .rift-npc-scout .rift-npc-art { --npc-glow:#5eead4; border-radius: 50% 50% 6px 6px; }
+        .rift-npc-button.is-nearby .rift-npc-art { animation-duration: .55s; filter: brightness(1.3) drop-shadow(0 0 12px var(--npc-glow,#c4b5fd)); }
+        @keyframes riftNpcIdle { to { translate: 0 -4px; } }
+        @keyframes riftNpcHalo { to { rotate: 360deg; } }
+        .rift-ability-flash:not(.is-reality-break) { z-index: 12; display: grid; align-content: center; justify-items: center; gap: 3px; width: min(62vw,460px); height: auto; aspect-ratio: 1; border: 0; border-radius: 50%; background: radial-gradient(circle,color-mix(in srgb,var(--ability-color) 68%,white) 0 2%,color-mix(in srgb,var(--ability-color) 42%,transparent) 12%,transparent 66%); box-shadow: none; animation: riftAbilitySignature 1.35s cubic-bezier(.15,.7,.25,1) both; }
+        .rift-ability-flash:not(.is-reality-break)::before { position: absolute; inset: 12%; border: 2px solid color-mix(in srgb,var(--ability-color) 84%,white); border-radius: 50%; box-shadow: 0 0 24px var(--ability-color),inset 0 0 24px color-mix(in srgb,var(--ability-color) 48%,transparent); content: ''; animation: riftAbilityRing 1.3s ease-out both; }
+        .rift-ability-flash:not(.is-reality-break)::after { position: absolute; inset: 2%; border-radius: 50%; background: repeating-conic-gradient(from 10deg,transparent 0 18deg,color-mix(in srgb,var(--ability-color) 70%,transparent) 19deg 20deg,transparent 21deg 42deg); content: ''; animation: riftAbilityRing 1.25s ease-out reverse both; }
+        .rift-ability-impact-emblem,.rift-ability-impact-title,.rift-ability-impact-detail { position: relative; z-index: 1; margin: 0; color: #fff; font-family: 'Orbitron',sans-serif; font-weight: 900; text-align: center; text-shadow: 0 2px 6px #020617,0 0 18px var(--ability-color); }
+        .rift-ability-impact-emblem { font-size: 2.6rem; line-height: 1; }
+        .rift-ability-impact-title { font-size: 1.05rem; }
+        .rift-ability-impact-detail { color: #e2e8f0; font-size: .73rem; }
+        .rift-ability-flash.is-heal { background: radial-gradient(circle,#bbf7d0 0 2%,rgba(74,222,128,.34) 14%,transparent 67%); }
+        .rift-ability-flash.is-stasis { background: radial-gradient(circle,#e0e7ff 0 2%,rgba(129,140,248,.42) 14%,transparent 67%); }
+        .rift-ability-flash.is-surge { background: radial-gradient(circle,#fef3c7 0 2%,rgba(251,191,36,.4) 14%,transparent 67%); }
+        .rift-ability-flash.is-expose { background: radial-gradient(circle,#fecdd3 0 2%,rgba(244,63,94,.42) 14%,transparent 67%); }
+        @keyframes riftAbilitySignature { 0% { opacity: 0; transform: translate(-50%,-50%) scale(.22); } 18%,60% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.08); } }
+        @keyframes riftAbilityRing { to { transform: rotate(100deg) scale(1.2); opacity: 0; } }
+        .year8-graduation-overlay { z-index: 25010; background: radial-gradient(ellipse at 50% 42%,rgba(14,116,144,.68),rgba(7,18,40,.94) 56%,rgba(2,6,23,.98)); }
+        .year8-graduation-overlay::before { position: absolute; inset: 0; background: linear-gradient(110deg,transparent 12%,rgba(255,255,255,.1) 48%,transparent 60%); content: ''; animation: graduationLightSweep 5s ease-in-out infinite; }
+        .year8-graduation-kicker { position: relative; z-index: 1; color: #a5f3fc; font-size: .72rem; font-weight: 900; letter-spacing: .16em; text-shadow: 0 0 14px #0891b2; }
+        .year8-graduation-overlay strong { position: relative; z-index: 1; color: #fef3c7; text-shadow: 0 0 24px #38bdf8,0 0 48px #fbbf24; }
+        .year8-graduation-overlay p { position: relative; z-index: 1; }
+        .graduation-firework { z-index: 0; width: 7px; height: 7px; box-shadow: 0 0 14px 3px var(--firework-color); }
+        .year8-graduation-final { background: radial-gradient(ellipse at center,rgba(8,145,178,.96),rgba(12,24,52,.97) 68%,#020617); animation: graduationFinaleHold 10s linear forwards; }
+        .year8-graduation-final.is-flashing { animation: graduationFinaleFlash .7s steps(2,end) both; }
+        @keyframes graduationLightSweep { 50% { transform: translateX(100%); opacity: .8; } }
+        @keyframes graduationFinaleHold { to { filter: brightness(1.12); } }
+        @keyframes graduationFinaleFlash { 25%,75% { filter: brightness(3.2); opacity: 1; } 50% { filter: brightness(.2); opacity: .45; } 100% { filter: brightness(2.5); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .rift-map-destination,.rift-npc-art::before,.rift-npc-art,.rift-ability-flash,.rift-ability-flash::before,.rift-ability-flash::after,.year8-graduation-overlay::before,.year8-graduation-final { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
     </style>
 </head>
 <body>
@@ -7430,17 +7487,25 @@
 
             <!-- Update Log -->
             <div class="update-log">
-                <h3>Latest Updates <span class="update-version">Update 9 · Rift Ascendant</span></h3>
+                <h3>Latest Updates <span class="update-version">Update 8.5 · Open Horizons</span></h3>
                 <div class="log-entry">
-                    <div class="date">Update 9 · Rift Ascendant</div>
-                    <p><strong>The Rift is busier, smoother, and ready for its biggest battles yet.</strong></p>
-                    <p>✦ Eight new Rift bosses join the roster, and the level-scaled Riftbound Titan raid appears every hour for ten minutes.</p>
-                    <p>✦ Reworked Rift parties and added a dedicated live Rift chat. Movement now eases cleanly and avoids self-correction jitter during fights.</p>
-                    <p>✦ The Rift shop now has Weapons, Abilities, and Supplies pages, with illustrated weapon models and combat effects. Owners have a private arsenal and Reality Break ability.</p>
-                    <p>✦ The red-and-green Christmas look remains in place.</p>
+                    <div class="date">Update 8.5 · Open Horizons</div>
+                    <p><strong>Every realm is open, the Rift is more alive, and the Year 8 send-off has become a full celebration.</strong></p>
+                    <p>✦ The Realm Portal and Sea, Forge, and Rift Realms are free for every account. No fragments, materials, unlock quest, or release timer required.</p>
+                    <p>✦ Rift weapons now have distinct models; each ability has its own battle signature. The Echo Seal adds an 8-second party damage window, with separate Admin and Owner Vault abilities and gear.</p>
+                    <p>✦ Click or tap the Rift map to walk to a destination. NPCs have distinct animated looks and still respond when approached.</p>
+                    <p>✦ Year 8 Graduation now runs for a minute with boosted rolls and an X Ticket for every player. The farewell finale stays for 10 seconds, then flashes out.</p>
                 </div>
                 <details class="update-archive">
-                    <summary>Previous updates <span>9 releases</span></summary>
+                    <summary>Previous updates <span>10 releases</span></summary>
+                    <div class="log-entry">
+                        <div class="date">Update 9 · Rift Ascendant</div>
+                        <p><strong>The Rift is busier, smoother, and ready for its biggest battles yet.</strong></p>
+                        <p>✦ Eight new Rift bosses join the roster, and the level-scaled Riftbound Titan raid appears every hour for ten minutes.</p>
+                        <p>✦ Reworked Rift parties and added a dedicated live Rift chat. Movement now eases cleanly and avoids self-correction jitter during fights.</p>
+                        <p>✦ The Rift shop now has Weapons, Abilities, and Supplies pages, with illustrated weapon models and combat effects. Owners have a private arsenal and Reality Break ability.</p>
+                        <p>✦ The red-and-green Christmas look remains in place.</p>
+                    </div>
                     <div class="log-entry">
                         <div class="date">Update 8 · Festive Rift</div>
                         <p><strong>A festive season, a smoother Rift, and more ways to make your profile your own.</strong></p>
@@ -8040,11 +8105,11 @@
             <div class="realm-list">
                 <article class="realm-card realm-sea">
                     <div class="realm-art realm-art-sea" aria-hidden="true"><span class="realm-sea-bubble" style="--bubble-left: 12%; --bubble-size: 10px; --bubble-delay: -1s; --bubble-duration: 5s"></span><span class="realm-sea-bubble" style="--bubble-left: 28%; --bubble-size: 17px; --bubble-delay: -3s; --bubble-duration: 7s"></span><span class="realm-sea-bubble" style="--bubble-left: 47%; --bubble-size: 8px; --bubble-delay: -2s; --bubble-duration: 4.5s"></span><span class="realm-sea-bubble" style="--bubble-left: 63%; --bubble-size: 14px; --bubble-delay: -4s; --bubble-duration: 6s"></span><span class="realm-sea-bubble" style="--bubble-left: 82%; --bubble-size: 11px; --bubble-delay: -2.5s; --bubble-duration: 5.5s"></span><span class="realm-sea-bubble" style="--bubble-left: 92%; --bubble-size: 19px; --bubble-delay: -5s; --bubble-duration: 7.5s"></span><i class="realm-sonar"></i></div>
-                    <div class="realm-copy"><span class="realm-kicker">AVAILABLE</span><h3>Sea Realm</h3><p>Click spaced sonar signals to recover rarities, potions, and treasure.</p><span class="realm-status" id="sea-realm-status"></span><button class="btn" id="sea-realm-action" type="button">UNLOCK &amp; ENTER · 1 ESSENCE</button></div>
+                    <div class="realm-copy"><span class="realm-kicker">OPEN ACCESS</span><h3>Sea Realm</h3><p>Click spaced sonar signals to recover rarities, potions, and treasure.</p><span class="realm-status" id="sea-realm-status"></span><button class="btn" id="sea-realm-action" type="button">ENTER REALM</button></div>
                 </article>
                 <article class="realm-card realm-forge">
                     <div class="realm-art realm-art-forge" aria-hidden="true"></div>
-                    <div class="realm-copy"><span class="realm-kicker">AVAILABLE</span><h3>Forge Realm</h3><p>Craft potions and event tools with collected items.</p><span class="realm-status" id="forge-realm-status"></span><button class="btn" id="forge-realm-action" type="button">UNLOCK · 1 ORE + 30 ROCK</button></div>
+                    <div class="realm-copy"><span class="realm-kicker">OPEN ACCESS</span><h3>Forge Realm</h3><p>Craft potions and event tools with collected items.</p><span class="realm-status" id="forge-realm-status"></span><button class="btn" id="forge-realm-action" type="button">ENTER FORGE</button></div>
                 </article>
                 <article class="realm-card realm-corrupted">
                     <div class="realm-art realm-art-unknown rift-thumbnail" aria-label="An illustrated violet gateway above floating islands in the Rift Realm" role="img">
@@ -8067,7 +8132,7 @@
                             <path d="M0 271 Q126 251 240 273 T600 265" fill="none" stroke="#8b5cf6" stroke-opacity=".25" stroke-width="2"/>
                         </svg>
                     </div>
-                    <div class="realm-copy"><span class="realm-kicker">RIFT NETWORK</span><h3>Rift Realm</h3><p>Explore with other players, form a four-person party, challenge fifteen bosses, and join the hourly Riftbound Titan raid.</p><span class="realm-status" id="rift-realm-status">Release countdown loading...</span><button class="btn" id="rift-realm-action" type="button" disabled>SEALED UNTIL MONDAY · 10PM NZ</button></div>
+                    <div class="realm-copy"><span class="realm-kicker">OPEN ACCESS</span><h3>Rift Realm</h3><p>Explore with other players, form a four-person party, challenge fifteen bosses, and join the hourly Riftbound Titan raid.</p><span class="realm-status" id="rift-realm-status">Open to every player</span><button class="btn" id="rift-realm-action" type="button">ENTER RIFT REALM</button></div>
                 </article>
             </div>
         </section>
@@ -8085,7 +8150,7 @@
         </section>
         <div class="rift-layout">
             <section class="rift-exploration">
-                <div class="rift-map" id="rift-map" tabindex="0" role="application" aria-label="Rift exploration map. Move with WASD or arrow keys.">
+                <div class="rift-map" id="rift-map" tabindex="0" role="application" aria-label="Rift exploration map. Move with WASD, arrow keys, or click a destination. Walk to NPCs to interact.">
                     <div class="rift-map-grid" aria-hidden="true"></div>
                     <div class="rift-landmass rift-landmass-west" aria-hidden="true"></div>
                     <div class="rift-landmass rift-landmass-east" aria-hidden="true"></div>
@@ -8093,6 +8158,7 @@
                     <div class="rift-map-islet rift-map-islet-west" aria-hidden="true"></div>
                     <div class="rift-map-islet rift-map-islet-east" aria-hidden="true"></div>
                     <div class="rift-map-bridge" aria-hidden="true"></div>
+                    <span class="rift-map-destination hidden" id="rift-map-destination" aria-hidden="true"></span>
                     <div class="rift-map-landmark rift-map-observatory" aria-hidden="true">⌖<small>ORACLE DECK</small></div>
                     <div class="rift-map-landmark rift-map-camp" aria-hidden="true">♧<small>WAYFARER CAMP</small></div>
                     <div class="rift-zone-label"><span>SAFE ZONE</span> LOBBY</div>
@@ -8105,7 +8171,7 @@
                     <button class="rift-npc-button rift-npc-keeper" type="button" data-rift-npc="quest-keeper" aria-label="Talk to the Keeper of Moths about quests"><span class="rift-npc-art">🕯️</span><span class="rift-npc-name">KEEPER OF MOTHS</span><span class="rift-npc-prompt">QUESTS</span></button>
                     <button class="rift-npc-button rift-npc-scout" type="button" data-rift-npc="rift-scout" aria-label="Talk to Rift Scout Nera about quests"><span class="rift-npc-art">🧭</span><span class="rift-npc-name">SCOUT NERA</span><span class="rift-npc-prompt">FIELDWORK</span></button>
                     <div class="rift-map-online" aria-hidden="true"><i></i> LOBBY ACTIVE</div>
-                    <p class="rift-map-hint" id="rift-map-hint">WASD / ARROWS · EXPLORE · WALK TO AN NPC · E TO TALK</p>
+                    <p class="rift-map-hint" id="rift-map-hint">WASD / ARROWS OR CLICK TO WALK · APPROACH NPCS · E TO TALK</p>
                     <div class="rift-interact-prompt hidden" id="rift-interact-prompt" aria-live="polite"></div>
                     <section class="rift-boss-arena hidden" id="rift-boss-arena" aria-label="Rift boss battle">
                         <div class="rift-arena-top">
@@ -8221,6 +8287,7 @@
                             <button class="btn" type="button" role="tab" aria-selected="false" data-rift-shop-tab="abilities">Abilities</button>
                             <button class="btn" type="button" role="tab" aria-selected="false" data-rift-shop-tab="supplies">Supplies</button>
                             <button class="btn hidden" type="button" role="tab" aria-selected="false" data-rift-shop-tab="owner">Owner Vault</button>
+                            <button class="btn hidden" type="button" role="tab" aria-selected="false" data-rift-shop-tab="admin">Admin Vault</button>
                         </div>
                         <div class="rift-shop-items" id="rift-shop-items"></div>
                     </section>
@@ -8448,9 +8515,9 @@
                     <div class="event-item event-year-8">
                         <div class="event-kicker">ADMIN EVENT / YEAR 8 GRADUATION</div>
                         <h3>Year 8 Graduation</h3>
-                        <p>Give every player The X Ticket and celebrate with 30 seconds of fireworks and Lord Finn's farewell. Admin access unlocks 10 December 2026; Owner Panel can start it now.</p>
+                        <p>One minute of 3× luck, 3× coins, +2,500 coins per roll, and an X Ticket for every player. Ends with a 10-second farewell and flash-out.</p>
                         <div class="event-buttons"><button class="btn" id="activate-year-8-graduation" type="button">Start Graduation</button></div>
-                        <div class="event-status" id="year-8-graduation-status">Locked for admins until 10 Dec 2026 · owner available</div>
+                        <div class="event-status" id="year-8-graduation-status">Ready · admin or owner</div>
                     </div>
                     <div class="event-item event-blackhole owner-only-event">
                         <div class="event-kicker">OWNER SIGNAL / SINGULARITY</div>
