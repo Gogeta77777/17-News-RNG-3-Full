@@ -4117,6 +4117,35 @@
         .header-inbox-button.has-unread { border-color: #f87171; box-shadow: 0 0 15px rgba(239, 68, 68, 0.42); animation: inboxUnreadGlow 1.8s ease-in-out infinite alternate; }
         .header-inbox-button .inbox-tab-badge { position: absolute; top: -7px; right: -7px; display: grid; min-width: 18px; height: 18px; place-items: center; margin: 0; padding: 0 4px; border: 1px solid #071225; }
         @keyframes inboxUnreadGlow { to { box-shadow: 0 0 22px rgba(239, 68, 68, 0.74); } }
+        .header-recap-button { position: relative; display: inline-flex; flex: 0 0 auto; min-height: 40px; align-items: center; justify-content: center; gap: 5px; overflow: hidden; padding: 0 12px; border: 1px solid #fcd34d; border-radius: 4px; background: linear-gradient(110deg, #78350f, #a16207 45%, #78350f); color: #fff7c2; font: inherit; font-size: 0.78rem; font-weight: 900; letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 0 12px rgba(250, 204, 21, .5), inset 0 0 12px rgba(255,255,255,.1); animation: recapButtonShine 2.8s linear infinite; }
+        .header-recap-button::after { position: absolute; top: -40%; left: -60%; width: 38%; height: 180%; transform: rotate(24deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.62), transparent); content: ''; animation: recapSweep 3.2s ease-in-out infinite; }
+        .header-recap-button:hover, .header-recap-button:focus-visible { border-color: #fff; outline: 2px solid rgba(253, 224, 71, .35); outline-offset: 2px; }
+        @keyframes recapButtonShine { 50% { box-shadow: 0 0 22px rgba(250, 204, 21, .85), inset 0 0 16px rgba(255,255,255,.2); } }
+        @keyframes recapSweep { 0%, 35% { left: -60%; } 75%, 100% { left: 140%; } }
+        .recap-overlay { position: fixed; z-index: 1400; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(2, 6, 18, .82); backdrop-filter: blur(9px); }
+        .recap-overlay.hidden { display: none; }
+        .recap-panel { position: relative; display: grid; gap: 14px; width: min(840px, 100%); max-height: min(850px, 94vh); overflow: auto; padding: clamp(18px, 4vw, 32px); border: 1px solid rgba(250, 204, 21, .62); background: radial-gradient(ellipse at top, rgba(120, 53, 15, .45), transparent 58%), linear-gradient(145deg, #101a2b, #11102a); box-shadow: 0 0 42px rgba(250, 204, 21, .2), 0 24px 80px rgba(0,0,0,.55); }
+        .recap-kicker { color: #fde68a; font-size: .72rem; font-weight: 900; letter-spacing: .16em; }
+        .recap-panel h2 { padding-right: 44px; color: #fff7c2; font-family: Orbitron, sans-serif; font-size: clamp(1.2rem, 3vw, 1.8rem); }
+        .recap-close { position: absolute; top: 12px; right: 12px; min-width: 38px; min-height: 38px; border: 1px solid rgba(255,255,255,.24); background: rgba(15,23,42,.8); color: #fff; font-size: 1.25rem; cursor: pointer; }
+        .recap-loading { color: #cbd5e1; }
+        .recap-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+        .recap-stat { display: grid; gap: 4px; min-width: 0; padding: 11px; border: 1px solid rgba(250, 204, 21, .2); background: rgba(8, 18, 35, .72); }
+        .recap-stat span { color: #aab8ca; font-size: .72rem; }
+        .recap-stat strong { color: #fef3c7; font-size: 1.1rem; overflow-wrap: anywhere; }
+        .recap-panel h3 { color: #fde68a; font-size: .95rem; }
+        .recap-section { display: grid; gap: 8px; }
+        .recap-compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+        .recap-comparison { padding: 9px 11px; border-left: 3px solid #fbbf24; background: rgba(120, 53, 15, .18); color: #fde68a; font-size: .8rem; }
+        .recap-rarity-list, .recap-collection-list { display: grid; gap: 6px; }
+        .recap-rarity-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid rgba(148, 163, 184, .14); background: rgba(8, 18, 35, .55); color: #e2e8f0; font-size: .8rem; }
+        .recap-rarity-row span:last-child { color: #fde68a; text-align: right; }
+        .recap-collection-list { max-height: 220px; overflow: auto; }
+        .recap-assets { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+        .recap-assets ul { display: grid; gap: 4px; padding-left: 18px; color: #cbd5e1; font-size: .78rem; }
+        @media (prefers-reduced-motion: reduce) {
+            .header-recap-button, .header-recap-button::after { animation: none; }
+        }
         .reply-notification { position: fixed; z-index: 1700; top: 16px; right: 18px; width: min(360px, calc(100vw - 36px)); padding: 12px 15px; border: 1px solid rgba(125, 211, 252, 0.42); border-left: 3px solid #38bdf8; background: rgba(8, 24, 43, 0.96); color: #e0f2fe; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38), 0 0 18px rgba(56, 189, 248, 0.14); animation: replyToastIn 180ms ease-out; }
         @keyframes replyToastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
         .global-rarity-counts { padding: 10px 12px; border-bottom: 1px solid rgba(239, 246, 255, 0.1); background: rgba(8, 18, 35, 0.78); }
@@ -7487,24 +7516,24 @@
 
             <!-- Update Log -->
             <div class="update-log">
-                <h3>Latest Updates <span class="update-version">Update 8.5 · Open Horizons</span></h3>
+                <h3>Latest Updates <span class="update-version">Update 9 · The Recap</span></h3>
                 <div class="log-entry">
-                    <div class="date">Update 8.5 · Open Horizons</div>
-                    <p><strong>Every realm is open, the Rift is more alive, and the Year 8 send-off has become a full celebration.</strong></p>
-                    <p>✦ The Realm Portal and Sea, Forge, and Rift Realms are free for every account. No fragments, materials, unlock quest, or release timer required.</p>
-                    <p>✦ Rift weapons now have distinct models; each ability has its own battle signature. The Echo Seal adds an 8-second party damage window, with separate Admin and Owner Vault abilities and gear.</p>
-                    <p>✦ Click or tap the Rift map to walk to a destination. NPCs have distinct animated looks and still respond when approached.</p>
-                    <p>✦ Year 8 Graduation now runs for a minute with boosted rolls and an X Ticket for every player. The farewell finale stays for 10 seconds, then flashes out.</p>
+                    <div class="date">Update 9 · The Recap · December 2026</div>
+                    <p><strong>Your year in 17 News RNG 3 is here, with a bright new recap and a giant Christmas surprise.</strong></p>
+                    <p>✦ Open your shining Recap beside the Inbox to see your rolls, coins, playtime, rarity collection, inventory, titles, and how your stats compare with other players.</p>
+                    <p>✦ Every player gets one Giant Present. Save it for December 25 to open it for Corrupted Lord Finn, an X Ticket, and between 1 billion and 1 trillion coins. Merry Christmas!</p>
+                    <p>✦ Meet Santa, a Christmas-exclusive global rarity with the same 0.01% chance as Mr Butler.</p>
+                    <p>✦ One more update is left to go. Thank you for playing, and Merry Christmas!</p>
                 </div>
                 <details class="update-archive">
                     <summary>Previous updates <span>10 releases</span></summary>
                     <div class="log-entry">
-                        <div class="date">Update 9 · Rift Ascendant</div>
-                        <p><strong>The Rift is busier, smoother, and ready for its biggest battles yet.</strong></p>
-                        <p>✦ Eight new Rift bosses join the roster, and the level-scaled Riftbound Titan raid appears every hour for ten minutes.</p>
-                        <p>✦ Reworked Rift parties and added a dedicated live Rift chat. Movement now eases cleanly and avoids self-correction jitter during fights.</p>
-                        <p>✦ The Rift shop now has Weapons, Abilities, and Supplies pages, with illustrated weapon models and combat effects. Owners have a private arsenal and Reality Break ability.</p>
-                        <p>✦ The red-and-green Christmas look remains in place.</p>
+                        <div class="date">Update 8.5 · Open Horizons</div>
+                        <p><strong>Every realm is open, the Rift is more alive, and the Year 8 send-off has become a full celebration.</strong></p>
+                        <p>✦ The Realm Portal and Sea, Forge, and Rift Realms are free for every account. No fragments, materials, unlock quest, or release timer required.</p>
+                        <p>✦ Rift weapons now have distinct models; each ability has its own battle signature. The Echo Seal adds an 8-second party damage window, with separate Admin and Owner Vault abilities and gear.</p>
+                        <p>✦ Click or tap the Rift map to walk to a destination. NPCs have distinct animated looks and still respond when approached.</p>
+                        <p>✦ Year 8 Graduation now runs for a minute with boosted rolls and an X Ticket for every player. The farewell finale stays for 10 seconds, then flashes out.</p>
                     </div>
                     <div class="log-entry">
                         <div class="date">Update 8 · Festive Rift</div>
@@ -7672,6 +7701,7 @@
                         <span class="username" id="game-username">Player</span>
                         <span class="coins" id="game-coins">🪙 0 coins</span>
                         <button class="header-inbox-button" id="open-inbox-btn" type="button" title="Open inbox" aria-label="Open inbox" aria-expanded="false">🎁<span class="inbox-tab-badge" id="inbox-tab-badge" hidden></span></button>
+                        <button class="header-recap-button" id="open-recap-btn" type="button" title="View your 17 News RNG 3 Recap">✨ Recap</button>
                     </div>
                 </div>
                 <div class="admin-headline hidden" id="admin-headline" aria-label="Admin headline">
@@ -8661,6 +8691,15 @@
         </div>
     </div>
 
+    <div class="recap-overlay hidden" id="player-recap-overlay" role="dialog" aria-modal="true" aria-labelledby="player-recap-title">
+        <section class="recap-panel">
+            <button class="recap-close" id="close-recap-btn" type="button" aria-label="Close recap">×</button>
+            <span class="recap-kicker">UPDATE 9 · THE RECAP</span>
+            <h2 id="player-recap-title">17 News RNG 3 Recap</h2>
+            <div class="recap-loading" id="player-recap-content" aria-live="polite">Loading your year...</div>
+        </section>
+    </div>
+
     <div class="operational-screen shutdown-screen hidden" id="shutdown-screen" role="alertdialog" aria-modal="true" aria-labelledby="shutdown-screen-title">
         <span class="operational-kicker">17 NEWS / MAINTENANCE</span>
         <h1 id="shutdown-screen-title">Update or Fix in progress please wait</h1>
@@ -8677,7 +8716,7 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/game-logic.js?v=4.0.3"></script>
+    <script src="/game-logic.js?v=4.0.4"></script>
     <script src="/multiplayer.js?v=4.0.2"></script>
 </body>
 </html></content>
