@@ -49,6 +49,7 @@ const globalOptions = [
   { key: 'mrs-joseph-mcglashan', name: 'Mrs Joseph Mcglashan', reward: 10500, chance: 0.07, color: '#16a34a', glowColor: '#4ade80', isGlobal: true },
   { key: 'lord-crinkle', name: 'Lord Crinkle', reward: 15000, chance: 0.03, color: '#e11d48', glowColor: '#fda4af', isGlobal: true },
   { key: 'mr-butler', name: 'Mr Butler', glitchName: 'The Principal', reward: 20000, chance: 0.01, color: '#d946ef', glowColor: '#f0abfc', isGlobal: true },
+  { key: 'santa', name: 'Santa', reward: 20000, chance: 0.01, color: '#dc2626', glowColor: '#fef08a', isGlobal: true, christmasOnly: true },
   { key: 'mr-vaughan', name: 'Mr Vaughan', reward: 9500, chance: 0.08, color: '#0ea5e9', glowColor: '#bae6fd', isGlobal: true },
   { key: 'mrs-bradley', name: 'Mrs Bradley', reward: 9500, chance: 0.08, color: '#db2777', glowColor: '#fbcfe8', isGlobal: true },
   { key: 'mrs-croft', name: 'Mrs Croft', reward: 9500, chance: 0.08, color: '#16a34a', glowColor: '#bbf7d0', isGlobal: true },
@@ -179,7 +180,7 @@ let gameState = {
   userTitles: [],
   activeTitle: null,
   potionInventory: { luck: 0, 'luck-ii': 0, coin: 0, 'coin-ii': 0, 'finn-potion': 0, speed: 0 },
-  itemInventory: { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, x_ticket: 0 }
+  itemInventory: { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, x_ticket: 0, giant_present: 0 }
 };
 
 // ==================== TAGLINE CYCLING ====================
@@ -701,7 +702,7 @@ function renderInboxGiftOptions(giftType) {
       ['light_essence', 'Light Essence'], ['finn_energy', 'Finn Energy'],
       ['molten_rock', 'Molten Rock'], ['ancient_ore', 'Ancient Ore'], ['event_controller', 'Event Controller'],
       ['old_potato_sticker', 'Old Potato Sticker'], ['empty_vial', 'Empty Vial'], ['treasure_chest', 'Treasure Chest'],
-      ['x_ticket', 'The X Ticket']
+      ['x_ticket', 'The X Ticket'], ['giant_present', 'Giant Present']
     ]
     : giftType === 'potion'
       ? Object.entries(POTIONS).map(([key, potion]) => [key, potion.name])
@@ -747,14 +748,14 @@ async function loadInbox(folder = activeInboxFolder) {
   const giftNames = {
     fragments: 'Portal Fragment', clovers: 'Clover Leaf', essence: 'Sea Essence', light_essence: 'Light Essence', finn_energy: 'Finn Energy', molten_rock: 'Molten Rock',
     ancient_ore: 'Ancient Ore', event_controller: 'Event Controller', old_potato_sticker: 'Old Potato Sticker',
-    empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest', x_ticket: 'The X Ticket',
+    empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest', x_ticket: 'The X Ticket', giant_present: 'Giant Present',
     '17-news': '17 News', '17-news-reborn': '17 News Reborn', 'the-daily-ellerslilian': 'The Daily Ellerslilian',
     'daniel-poole': 'Daniel Poole', 'dominik-procter': 'Dominik Procter', 'gabe-muir': 'Gabe Muir',
     'inesh-jayasinghe': 'Inesh Jayasinghe', 'leo-thacker': 'Leo Thacker', 'sam-whitworth': 'Sam Whitworth',
     'john-tan': 'John Tan', 'rison-pandigama': 'Rison Pandigama', 'atticus-lok': 'Atticus Lok',
     'baxter-walter': 'Baxter Walter', 'mr-fermanski': 'Mr Fernanski', 'ellerslie-schoolcast': 'Ellerslie Schoolcast',
     'the-ceo': 'The CEO', 'mrs-joseph-mcglashan': 'Mrs Joseph Mcglashan', 'fisher-baxter': 'Fisher Baxter',
-    sharky: 'Sharky', 'lord-crinkle': 'Lord Crinkle', 'mr-butler': 'Mr Butler'
+    sharky: 'Sharky', 'lord-crinkle': 'Lord Crinkle', 'mr-butler': 'Mr Butler', santa: 'Santa'
   };
   const messageCards = document.createDocumentFragment();
   response.messages.forEach(message => {
@@ -812,6 +813,95 @@ async function refreshInboxBadge() {
   const response = await handleAPI('/api/inbox?folder=inbox&preview=1');
   if (!response.success) return;
   setInboxUnreadCount(response.unreadCount);
+}
+
+function formatRecapPlaytime(seconds) {
+  const totalMinutes = Math.floor((Number(seconds) || 0) / 60);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  return days ? `${days}d ${hours}h ${minutes}m` : `${Math.floor(totalMinutes / 60)}h ${minutes}m`;
+}
+
+function renderPlayerRecap(data) {
+  const content = document.getElementById('player-recap-content');
+  if (!content) return;
+  const stats = data.stats;
+  const statCards = [
+    ['Total rolls', Number(stats.rolls).toLocaleString()],
+    ['Coins', formatCoins(stats.coins)],
+    ['Time played', formatRecapPlaytime(stats.playtimeSeconds)],
+    ['Rarity drops', Number(stats.rarityDrops).toLocaleString()],
+    ['Unique rarities', `${Number(stats.uniqueRarities).toLocaleString()} / ${data.totalRarities}`],
+    ['Inventory value', formatCoins(stats.inventoryValue)],
+    ['Titles earned', Number(stats.titles).toLocaleString()],
+    ['Items owned', Number(stats.items).toLocaleString()],
+    ['Potions owned', Number(stats.potions).toLocaleString()]
+  ];
+  const comparisons = [
+    `Top ${stats.topRollsPercent}% of players by rolls`,
+    `Top ${stats.topCoinsPercent}% of players by coins`,
+    `Top ${stats.topPlaytimePercent}% of players by time played`,
+    `Top ${stats.topCollectionPercent}% of players by rarity collection`,
+    `Compared with ${Number(data.population).toLocaleString()} player${data.population === 1 ? '' : 's'}`
+  ];
+  const collectionRows = data.rarities.map(rarity => {
+    const owners = Number(rarity.ownersPercent) === 0 ? '<1' : Number(rarity.ownersPercent).toLocaleString();
+    return `<div class="recap-rarity-row"><span>${escapeHtml(rarity.name)} ×${Number(rarity.count).toLocaleString()}</span><span>${owners}% of players have this · ${Number(rarity.chance).toLocaleString(undefined, { maximumFractionDigits: 3 })}% roll chance</span></div>`;
+  }).join('');
+  const itemNames = {
+    fragments: 'Portal Fragments', clovers: 'Clover Leaves', essence: 'Sea Essence', light_essence: 'Light Essence',
+    finn_energy: 'Finn Energy', molten_rock: 'Molten Rock', ancient_ore: 'Ancient Ore',
+    event_controller: 'Event Controllers', old_potato_sticker: 'Old Potato Stickers',
+    empty_vial: 'Empty Vials', treasure_chest: 'Treasure Chests', x_ticket: 'X Tickets', giant_present: 'Giant Presents'
+  };
+  const ownedItems = Object.entries(data.itemInventory)
+    .filter(([key, count]) => key !== 'update_9_present_granted' && Number(count) > 0)
+    .map(([key, count]) => `<li>${escapeHtml(itemNames[key] || key)}: ${Number(count).toLocaleString()}</li>`)
+    .join('') || '<li>None yet</li>';
+  const ownedPotions = Object.entries(data.potionInventory)
+    .filter(([, count]) => Number(count) > 0)
+    .map(([key, count]) => `<li>${escapeHtml(POTIONS[key]?.name || key)}: ${Number(count).toLocaleString()}</li>`)
+    .join('') || '<li>None yet</li>';
+  const earnedTitles = data.titles.map(titleId => {
+    const title = TITLES.find(candidate => candidate.id === titleId);
+    return `<li>${escapeHtml(title?.name || titleId)}</li>`;
+  }).join('') || '<li>None yet</li>';
+  const rarestFinds = data.rarities.slice(0, 5).map(rarity => {
+    const percent = Number(rarity.ownersPercent) === 0 ? '<1' : Number(rarity.ownersPercent).toLocaleString();
+    return `<div class="recap-comparison">Only ${percent}% of players have ${escapeHtml(rarity.name)} · ${Number(rarity.count).toLocaleString()} owned</div>`;
+  }).join('') || '<div class="recap-comparison">Your next rarity discovery is waiting!</div>';
+  const accountAge = currentUser?.accountAge && currentUser.accountAge !== '-' ? currentUser.accountAge : 'New player';
+  content.className = '';
+  content.innerHTML = `
+    <div class="recap-summary-grid">${statCards.map(([label, value]) => `<div class="recap-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div>
+    <section class="recap-section"><h3>Your place in the community</h3><div class="recap-compare-grid">${comparisons.map(text => `<div class="recap-comparison">${escapeHtml(text)}</div>`).join('')}</div></section>
+    <section class="recap-section"><h3>Your rarest finds</h3><div class="recap-compare-grid">${rarestFinds}</div></section>
+    <details class="recap-section"><summary>Full rarity collection (${data.rarities.length})</summary><div class="recap-collection-list">${collectionRows || '<div class="recap-rarity-row">No rarities collected yet.</div>'}</div></details>
+    <section class="recap-section"><h3>Your account</h3><div class="recap-comparison">${escapeHtml(currentUser?.username || 'Player')} · Joined ${escapeHtml(accountAge)} · Realms: Portal, Sea, Forge, and Rift</div><div class="recap-assets">
+      <div class="recap-section"><h3>Items</h3><ul>${ownedItems}</ul></div>
+      <div class="recap-section"><h3>Potions</h3><ul>${ownedPotions}</ul></div>
+      <div class="recap-section"><h3>Titles</h3><ul>${earnedTitles}</ul></div>
+    </div></section>`;
+}
+
+async function openPlayerRecap() {
+  const overlay = document.getElementById('player-recap-overlay');
+  const content = document.getElementById('player-recap-content');
+  if (!overlay || !content) return;
+  overlay.classList.remove('hidden');
+  content.className = 'recap-loading';
+  content.textContent = 'Loading your year...';
+  const response = await handleAPI('/api/recap');
+  if (!response.success) {
+    content.textContent = response.error || 'Unable to load your recap.';
+    return;
+  }
+  renderPlayerRecap(response);
+}
+
+function closePlayerRecap() {
+  document.getElementById('player-recap-overlay')?.classList.add('hidden');
 }
 
 async function handleIncomingInboxMessage(message) {
@@ -3018,6 +3108,7 @@ function renderInventory(user) {
       { name: 'Ancient Ore', count: gameState.itemInventory.ancient_ore || 0, emoji: '⛏️' },
       { name: 'Event Controller', count: gameState.itemInventory.event_controller || 0, emoji: '🎛️' },
       { name: 'Treasure Chest', count: gameState.itemInventory.treasure_chest || 0, emoji: '🧰', openChest: true },
+      { name: 'Giant Present', count: gameState.itemInventory.giant_present || 0, emoji: '🎁', openGiantPresent: true },
       { name: 'The X Ticket', count: gameState.itemInventory.x_ticket || 0, emoji: '🎟️' },
       { name: 'Old Potato Sticker', count: gameState.itemInventory.old_potato_sticker || 0, emoji: '🏷️' },
       { name: 'Empty Vial', count: gameState.itemInventory.empty_vial || 0, emoji: '🧪' }
@@ -3026,8 +3117,13 @@ function renderInventory(user) {
       if (item.count > 0) {
         const card = document.createElement('div');
         card.className = 'inventory-item';
-        card.innerHTML = `<div><h4>${item.emoji} ${item.name}</h4><span>${item.count}x available</span></div>${item.openChest ? '<button class="btn open-treasure-chest" type="button">Open</button>' : ''}`;
+        const presentOpensAt = Date.UTC(2026, 11, 25);
+        const presentButton = item.openGiantPresent
+          ? `<button class="btn open-giant-present" type="button" ${Date.now() < presentOpensAt ? 'disabled title="Opens December 25"' : ''}>${Date.now() < presentOpensAt ? 'Opens Dec 25' : 'Open Present'}</button>`
+          : '';
+        card.innerHTML = `<div><h4>${item.emoji} ${item.name}</h4><span>${item.count}x available</span></div>${item.openChest ? '<button class="btn open-treasure-chest" type="button">Open</button>' : ''}${presentButton}`;
         card.querySelector('.open-treasure-chest')?.addEventListener('click', openTreasureChest);
+        card.querySelector('.open-giant-present')?.addEventListener('click', event => openGiantPresent(event.currentTarget));
         itemGrid.appendChild(card);
       }
     });
@@ -3046,6 +3142,20 @@ async function openTreasureChest() {
   currentUser = response.user;
   updateUI(currentUser);
   showPopup('Found an Old Potato Sticker and an Empty Vial!');
+}
+
+async function openGiantPresent(button) {
+  if (button.disabled) return;
+  button.disabled = true;
+  const response = await handleAPI('/api/items/giant-present/open', { method: 'POST' });
+  if (!response.success || !response.user) {
+    showPopup(response.error || 'Unable to open the Giant Present.', 'error');
+    button.disabled = false;
+    return;
+  }
+  currentUser = response.user;
+  updateUI(currentUser);
+  showPopup(`Merry Christmas! You received Corrupted Lord Finn, an X Ticket, and ${formatCoins(response.bonusCoins)} coins!`, '#7c3aed');
 }
 
 function renderRarityCatalog() {
@@ -3168,7 +3278,7 @@ function updateUI(user) {
   if (user.is_admin) setShutdownScreen(false);
   
   // Load game state from user
-  gameState.itemInventory = user.items || { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, x_ticket: 0 };
+  gameState.itemInventory = user.items || { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, event_controller: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, x_ticket: 0, giant_present: 0 };
   gameState.potionInventory = user.potions || { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 };
   gameState.userTitles = user.titles || [];
   gameState.activeTitle = user.active_title || null;
@@ -3567,7 +3677,7 @@ async function loadAdminUsers() {
           <button class="btn" type="submit">Grant</button>
         </form>
         <form class="admin-adjust-form" data-adjustment="item">
-          <label>Grant item<select name="item"><option value="fragments">Portal fragments</option><option value="clovers">Clover leaves</option><option value="essence">Sea essence</option><option value="light_essence">Light Essence</option><option value="finn_energy">Finn Energy</option><option value="molten_rock">Molten Rock</option><option value="ancient_ore">Ancient Ore</option><option value="event_controller">Event Controller</option><option value="old_potato_sticker">Old Potato Sticker</option><option value="empty_vial">Empty Vial</option><option value="treasure_chest">Treasure Chest</option></select></label>
+          <label>Grant item<select name="item"><option value="fragments">Portal fragments</option><option value="clovers">Clover leaves</option><option value="essence">Sea essence</option><option value="light_essence">Light Essence</option><option value="finn_energy">Finn Energy</option><option value="molten_rock">Molten Rock</option><option value="ancient_ore">Ancient Ore</option><option value="event_controller">Event Controller</option><option value="old_potato_sticker">Old Potato Sticker</option><option value="empty_vial">Empty Vial</option><option value="treasure_chest">Treasure Chest</option><option value="giant_present">Giant Present</option></select></label>
           <label>Qty<input name="amount" type="number" min="1" max="99" value="1" required></label>
           <button class="btn" type="submit">Grant</button>
         </form>
@@ -3843,7 +3953,7 @@ async function loadAdminInboxLog() {
   const itemNames = {
     fragments: 'Portal Fragment', clovers: 'Clover Leaf', essence: 'Sea Essence', light_essence: 'Light Essence',
     molten_rock: 'Molten Rock', ancient_ore: 'Ancient Ore', event_controller: 'Event Controller',
-    old_potato_sticker: 'Old Potato Sticker', empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest', x_ticket: 'The X Ticket'
+    old_potato_sticker: 'Old Potato Sticker', empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest', x_ticket: 'The X Ticket', giant_present: 'Giant Present'
   };
   list.replaceChildren(...response.messages.map(message => {
     const row = document.createElement('div');
@@ -4005,14 +4115,15 @@ function renderGlobalDropOptions() {
   const keySelect = document.getElementById('global-drop-key');
   if (!typeSelect || !keySelect) return;
   const optionsByType = {
-    rarity: [...rarityOptions, ...globalOptions, ...diveGlobalOptions].filter(option => !option.isItem && !option.halloweenOnly),
+    rarity: [...rarityOptions, ...globalOptions, ...diveGlobalOptions].filter(option => !option.isItem && !option.halloweenOnly && (!option.christmasOnly || new Date().getUTCMonth() === 11)),
     potion: Object.entries(POTIONS).map(([key, potion]) => ({ key, name: potion.name })),
     item: [
       { key: 'fragments', name: 'Portal Fragment' }, { key: 'clovers', name: 'Clover Leaf' },
       { key: 'essence', name: 'Sea Essence' }, { key: 'molten_rock', name: 'Molten Rock' },
       { key: 'ancient_ore', name: 'Ancient Ore' }, { key: 'event_controller', name: 'Event Controller' },
       { key: 'old_potato_sticker', name: 'Old Potato Sticker' },
-      { key: 'empty_vial', name: 'Empty Vial' }, { key: 'treasure_chest', name: 'Treasure Chest' }
+      { key: 'empty_vial', name: 'Empty Vial' }, { key: 'treasure_chest', name: 'Treasure Chest' },
+      { key: 'giant_present', name: 'Giant Present' }
     ]
   };
   const seen = new Set();
@@ -5986,6 +6097,14 @@ document.addEventListener('DOMContentLoaded', () => {
     button.addEventListener('click', () => loadInbox(button.dataset.inboxFolder));
   });
   document.getElementById('open-inbox-btn')?.addEventListener('click', openInboxPanel);
+  document.getElementById('open-recap-btn')?.addEventListener('click', openPlayerRecap);
+  document.getElementById('close-recap-btn')?.addEventListener('click', closePlayerRecap);
+  document.getElementById('player-recap-overlay')?.addEventListener('click', event => {
+    if (event.target === event.currentTarget) closePlayerRecap();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closePlayerRecap();
+  });
   const inboxGiftType = document.getElementById('inbox-gift-type');
   inboxGiftType?.addEventListener('change', () => renderInboxGiftOptions(inboxGiftType.value));
   renderInboxGiftOptions(inboxGiftType?.value || 'none');
