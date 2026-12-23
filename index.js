@@ -94,7 +94,10 @@ let riftRaid = null;
 const playtimeLastTick = new Map();
 const playtimeWritesInFlight = new Set();
 const inboxClaimsInFlight = new Set();
-const INBOX_ITEM_GIFTS = new Set(['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest', 'x_ticket']);
+const giantPresentOpensInFlight = new Set();
+const INBOX_ITEM_GIFTS = new Set(['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest', 'x_ticket', 'giant_present']);
+const CHRISTMAS_PRESENT_OPENS_AT = Date.UTC(2026, 11, 25);
+const updateNinePresentGrantsInFlight = new Set();
 const PROFILE_AVATARS = ['🙂', '😎', '🦊', '🐼', '🐸', '🐱', '🐧', '🦉', '🐲', '⭐', '🎓', '🎄'];
 const PROFILE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const CHAT_IMAGE_TYPES = new Set([...PROFILE_IMAGE_TYPES, 'image/gif']);
@@ -991,6 +994,10 @@ function getNextRiftReleaseAt() {
   return new Date(Date.UTC(2026, 10, 23, 9, 0, 0));
 }
 const HALLOWEEN_END_AT = Date.UTC(2026, 10, 1);
+function isChristmasUpdateActive(now = Date.now()) {
+  const date = new Date(now);
+  return date.getUTCMonth() === 11;
+}
 const LOCAL_SETTINGS_PATH = path.join(os.tmpdir(), '17-news-rng-3-settings.json');
 const CORE_RARITIES = [
   { key: '17-news', name: '17 News', chance: 19.35, reward: 150, color: '#0f172a' },
@@ -1020,6 +1027,7 @@ const CORE_RARITIES = [
   { key: 'mrs-joseph-mcglashan', name: 'Mrs Joseph Mcglashan', chance: 0.07, reward: 10500, isGlobal: true, color: '#16a34a', glowColor: '#4ade80' },
   { key: 'lord-crinkle', name: 'Lord Crinkle', chance: 0.03, reward: 15000, isGlobal: true, color: '#e11d48', glowColor: '#fda4af' },
   { key: 'mr-butler', name: 'Mr Butler', glitchName: 'The Principal', chance: 0.01, reward: 20000, isGlobal: true, color: '#d946ef', glowColor: '#f0abfc' },
+  { key: 'santa', name: 'Santa', chance: 0.01, reward: 20000, isGlobal: true, christmasOnly: true, color: '#dc2626', glowColor: '#fef08a' },
   { key: 'mr-vaughan', name: 'Mr Vaughan', chance: 0.08, reward: 9500, isGlobal: true, color: '#0ea5e9', glowColor: '#bae6fd' },
   { key: 'mrs-bradley', name: 'Mrs Bradley', chance: 0.08, reward: 9500, isGlobal: true, color: '#db2777', glowColor: '#fbcfe8' },
   { key: 'mrs-croft', name: 'Mrs Croft', chance: 0.08, reward: 9500, isGlobal: true, color: '#16a34a', glowColor: '#bbf7d0' },
@@ -1080,7 +1088,7 @@ function isHalloweenUpdateActive(now = Date.now()) {
 
 function getActiveCoreRarities() {
   const halloweenAdjustment = isHalloweenUpdateActive() ? 0.11 : 0;
-  const rarities = CORE_RARITIES.filter(rarity => !rarity.riftOnly).map(rarity => rarity.key === '17-news'
+  const rarities = CORE_RARITIES.filter(rarity => !rarity.riftOnly && (!rarity.christmasOnly || isChristmasUpdateActive())).map(rarity => rarity.key === '17-news'
     ? { ...rarity, chance: rarity.chance - halloweenAdjustment }
     : rarity);
   return isHalloweenUpdateActive() ? [...rarities, ...HALLOWEEN_RARITIES] : rarities;
@@ -1095,9 +1103,10 @@ const DIVE_OPTIONS = [
 ];
 
 function getActiveDiveOptions() {
+  const seasonalOptions = DIVE_OPTIONS.filter(option => !option.christmasOnly || isChristmasUpdateActive());
   const options = isHalloweenUpdateActive()
-    ? DIVE_OPTIONS.map(option => option.key === '17-news' ? { ...option, chance: option.chance - 0.11 } : option)
-    : DIVE_OPTIONS;
+    ? seasonalOptions.map(option => option.key === '17-news' ? { ...option, chance: option.chance - 0.11 } : option)
+    : seasonalOptions;
   return isHalloweenUpdateActive() ? [...options, ...HALLOWEEN_RARITIES] : options;
 }
 
@@ -1431,7 +1440,7 @@ async function findUser(username) {
     const user = result.rows[0];
     const inventory = normalizeInventory(user.inventory);
     const potions = normalizeRecord(user.potions, { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 });
-    const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 });
+    const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0, giant_present: 0, update_9_present_granted: false });
     const titles = getUnlockedTitles({ ...user, inventory });
     return {
       username: user.username,
@@ -1467,7 +1476,7 @@ async function findUser(username) {
     inventory: normalizeInventory(stored.inventory),
     achievements: normalizeList(stored.achievements),
     potions: normalizeRecord(stored.potions, { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 }),
-    items: normalizeRecord(stored.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 }),
+    items: normalizeRecord(stored.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0, giant_present: 0, update_9_present_granted: false }),
     titles: getUnlockedTitles(stored),
     redeemed_codes: normalizeList(stored.redeemed_codes),
     is_admin: isAdministratorUser(stored),
@@ -1499,7 +1508,7 @@ async function saveUser(user) {
         JSON.stringify(user.inventory),
         JSON.stringify(user.achievements),
         JSON.stringify(user.potions || { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 }),
-        JSON.stringify(user.items || { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 }),
+        JSON.stringify(user.items || { fragments: 0, clovers: 0, essence: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0, giant_present: 0, update_9_present_granted: false }),
         JSON.stringify(user.titles || []),
         JSON.stringify(user.redeemed_codes || []),
         user.active_title || null,
@@ -1532,6 +1541,46 @@ async function updateUser(username, updates) {
   }
   const existing = inMemoryStore.users[normalized] || {};
   inMemoryStore.users[normalized] = { ...existing, ...updates };
+}
+
+async function ensureUpdateNinePresent(username, user) {
+  const usernameKey = normalizeUsername(username);
+  if (user.items?.update_9_present_granted || updateNinePresentGrantsInFlight.has(usernameKey)) return user;
+  updateNinePresentGrantsInFlight.add(usernameKey);
+  try {
+    if (pool) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result = await client.query('SELECT items FROM users WHERE username = $1 FOR UPDATE', [username]);
+        const items = normalizeRecord(result.rows[0]?.items);
+        if (!items.update_9_present_granted) {
+          items.giant_present = (Number(items.giant_present) || 0) + 1;
+          items.update_9_present_granted = true;
+          await client.query('UPDATE users SET items = $1 WHERE username = $2', [JSON.stringify(items), username]);
+        }
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    } else {
+      const stored = inMemoryStore.users[username];
+      if (stored) {
+        const items = normalizeRecord(stored.items);
+        if (!items.update_9_present_granted) {
+          items.giant_present = (Number(items.giant_present) || 0) + 1;
+          items.update_9_present_granted = true;
+          stored.items = items;
+        }
+      }
+    }
+    return await findUser(username) || user;
+  } finally {
+    updateNinePresentGrantsInFlight.delete(usernameKey);
+  }
 }
 
 async function recordPlayerPlaytime(username, now = Date.now(), flush = false) {
@@ -1618,7 +1667,7 @@ async function ensureDatabase() {
       achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
       is_admin BOOLEAN NOT NULL DEFAULT false,
       potions JSONB NOT NULL DEFAULT '{"luck":0,"luck-ii":0,"speed":0}'::jsonb,
-      items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0,"x_ticket":0}'::jsonb,
+      items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0,"x_ticket":0,"giant_present":0,"update_9_present_granted":false}'::jsonb,
       titles JSONB NOT NULL DEFAULT '[]'::jsonb,
       redeemed_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
       active_title TEXT,
@@ -1708,7 +1757,7 @@ async function ensureDatabase() {
       ADD COLUMN IF NOT EXISTS achievements JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false,
       ADD COLUMN IF NOT EXISTS potions JSONB NOT NULL DEFAULT '{"luck":0,"luck-ii":0,"speed":0}'::jsonb,
-      ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0,"x_ticket":0}'::jsonb,
+      ADD COLUMN IF NOT EXISTS items JSONB NOT NULL DEFAULT '{"fragments":0,"clovers":0,"essence":0,"light_essence":0,"finn_energy":0,"molten_rock":0,"ancient_ore":0,"old_potato_sticker":0,"empty_vial":0,"treasure_chest":0,"event_controller":0,"x_ticket":0,"giant_present":0,"update_9_present_granted":false}'::jsonb,
       ADD COLUMN IF NOT EXISTS titles JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS redeemed_codes JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS active_title TEXT,
@@ -2564,7 +2613,7 @@ app.get('/health', (req, res) => {
 function sanitizeUser(user) {
   const inventory = normalizeInventory(user.inventory);
   const potions = normalizeRecord(user.potions, { luck: 0, speed: 0 });
-  const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 });
+  const items = normalizeRecord(user.items, { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0, giant_present: 0, update_9_present_granted: false });
   const titles = getUnlockedTitles(user);
   
   return {
@@ -2655,7 +2704,7 @@ app.post('/api/register', async (req, res) => {
     inventory: { rarities: {} },
     achievements: [],
     potions: { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 },
-    items: { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0 },
+    items: { fragments: 0, clovers: 0, essence: 0, light_essence: 0, finn_energy: 0, molten_rock: 0, ancient_ore: 0, old_potato_sticker: 0, empty_vial: 0, treasure_chest: 0, event_controller: 0, x_ticket: 0, giant_present: 1, update_9_present_granted: true },
     titles: normalized.toLowerCase() === 'mr_fernanski' || normalized === 'testadmin' ? ['owner'] : [],
     portal_unlocked: true,
     sea_realm_unlocked: true,
@@ -2697,7 +2746,8 @@ app.post('/api/login', async (req, res) => {
     const lastLogin = new Date().toISOString();
     await updateUser(normalized, { last_login: lastLogin });
     await establishSession(req, normalized);
-    res.json({ success: true, user: sanitizeUser({ ...user, last_login: lastLogin }) });
+    const updatedUser = await ensureUpdateNinePresent(normalized, user);
+    res.json({ success: true, user: sanitizeUser({ ...updatedUser, last_login: lastLogin }) });
   } catch (error) {
     console.error('Login error:', error.message || error);
     res.status(503).json({ success: false, error: 'Account database is unavailable. Please try again.' });
@@ -2722,6 +2772,7 @@ app.get('/api/session', async (req, res) => {
   let user;
   try {
     user = await findUser(req.session.username);
+    if (user) user = await ensureUpdateNinePresent(req.session.username, user);
   } catch (error) {
     console.error('Session lookup error:', error.message || error);
     return res.status(503).json({ success: false, error: 'Account database is unavailable. Please try again.' });
@@ -2801,6 +2852,163 @@ app.get('/api/profile', async (req, res) => {
     success: true,
     user: sanitizeUser(user)
   });
+});
+
+app.get('/api/recap', async (req, res) => {
+  if (!req.session?.username) return res.status(401).json({ success: false, error: 'Login required.' });
+  try {
+    const user = await findUser(req.session.username);
+    if (!user) return res.status(404).json({ success: false, error: 'Player not found.' });
+    const population = pool
+      ? (await executeQuery('SELECT coins, spins, playtime_seconds, inventory FROM users')).rows
+      : Object.values(inMemoryStore.users);
+    const allRarities = [...new Map([...CORE_RARITIES, ...DIVE_OPTIONS, ...HALLOWEEN_RARITIES]
+      .filter(rarity => !rarity.isItem)
+      .map(rarity => [rarity.key, rarity])).values()];
+    const populationStats = population.map(player => {
+      const rarities = normalizeInventory(player.inventory).rarities;
+      return {
+        coins: Number(player.coins) || 0,
+        spins: Number(player.spins) || 0,
+        playtime: Number(player.playtime_seconds) || 0,
+        rarities,
+        uniqueRarities: allRarities.filter(rarity => Number(rarities[rarity.key]) > 0).length
+      };
+    });
+    const playerRarities = normalizeInventory(user.inventory).rarities;
+    const compareTop = (field, value) => Math.max(1, Math.ceil(
+      populationStats.filter(player => player[field] >= value).length / Math.max(1, populationStats.length) * 100
+    ));
+    const titles = getUnlockedTitles(user);
+    const items = normalizeRecord(user.items);
+    const potions = normalizeRecord(user.potions);
+    const itemCount = Object.entries(items).reduce((total, [key, count]) =>
+      key === 'update_9_present_granted' ? total : total + (Number(count) || 0), 0);
+    const potionCount = Object.values(potions).reduce((total, count) => total + (Number(count) || 0), 0);
+    const rarityValues = new Map(allRarities.map(rarity => [rarity.key, Number(rarity.reward) || 0]));
+    const recapInventoryValue = Object.entries(playerRarities).reduce((total, [key, count]) =>
+      total + (rarityValues.get(key) || 0) * (Number(count) || 0), 0);
+    const ownedRarities = allRarities
+      .filter(rarity => Number(playerRarities[rarity.key]) > 0)
+      .map(rarity => ({
+        key: rarity.key,
+        name: rarity.name,
+        chance: rarity.chance,
+        count: Number(playerRarities[rarity.key]) || 0,
+        ownersPercent: Math.round(populationStats.filter(player => Number(player.rarities[rarity.key]) > 0).length / Math.max(1, populationStats.length) * 100)
+      }))
+      .sort((left, right) => left.chance - right.chance);
+    res.json({
+      success: true,
+      population: populationStats.length,
+      stats: {
+        coins: Number(user.coins) || 0,
+        rolls: Number(user.spins) || 0,
+        playtimeSeconds: Number(user.playtime_seconds) || 0,
+        rarityDrops: Object.values(playerRarities).reduce((total, count) => total + (Number(count) || 0), 0),
+        uniqueRarities: ownedRarities.length,
+        inventoryValue: recapInventoryValue,
+        titles: titles.length,
+        items: itemCount,
+        potions: potionCount,
+        topCoinsPercent: compareTop('coins', Number(user.coins) || 0),
+        topRollsPercent: compareTop('spins', Number(user.spins) || 0),
+        topPlaytimePercent: compareTop('playtime', Number(user.playtime_seconds) || 0),
+        topCollectionPercent: Math.max(1, Math.ceil(
+          populationStats.filter(player => player.uniqueRarities >= ownedRarities.length).length
+          / Math.max(1, populationStats.length) * 100
+        ))
+      },
+      totalRarities: allRarities.length,
+      accountAge: user.created_at ? new Date(user.created_at).toLocaleDateString() : '-',
+      titles,
+      itemInventory: items,
+      potionInventory: potions,
+      rarities: ownedRarities
+    });
+  } catch (error) {
+    console.error('Player recap error:', error.message || error);
+    res.status(503).json({ success: false, error: 'Unable to load your recap.' });
+  }
+});
+
+app.post('/api/items/giant-present/open', async (req, res) => {
+  if (!req.session?.username) return res.status(401).json({ success: false, error: 'Login required.' });
+  const username = req.session.username.trim();
+  const claimKey = normalizeUsername(username);
+  if (giantPresentOpensInFlight.has(claimKey)) return res.status(409).json({ success: false, error: 'Your Giant Present is already opening.' });
+  if (Date.now() < CHRISTMAS_PRESENT_OPENS_AT) {
+    return res.status(423).json({
+      success: false,
+      opensAt: new Date(CHRISTMAS_PRESENT_OPENS_AT).toISOString(),
+      error: 'The Giant Present opens on December 25. Merry Christmas!'
+    });
+  }
+  giantPresentOpensInFlight.add(claimKey);
+  try {
+    const bonusCoins = 1_000_000_000 + Math.floor(Math.random() * 999_000_000_001);
+    let updatedUser;
+    if (pool) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result = await client.query('SELECT * FROM users WHERE username = $1 FOR UPDATE', [username]);
+        const user = result.rows[0];
+        if (!user) {
+          await client.query('ROLLBACK');
+          return res.status(404).json({ success: false, error: 'Player not found.' });
+        }
+        const items = normalizeRecord(user.items);
+        if ((Number(items.giant_present) || 0) < 1) {
+          await client.query('ROLLBACK');
+          return res.status(400).json({ success: false, error: 'You do not have a Giant Present.' });
+        }
+        const coins = Number(user.coins) || 0;
+        if (coins + bonusCoins > MAX_PROGRESSION_VALUE) {
+          await client.query('ROLLBACK');
+          return res.status(400).json({ success: false, error: 'Your coin balance is too high to hold this present’s reward.' });
+        }
+        items.giant_present -= 1;
+        items.x_ticket = (Number(items.x_ticket) || 0) + 1;
+        const inventory = normalizeInventory(user.inventory);
+        inventory.rarities['corrupted-lord-finn'] = (Number(inventory.rarities['corrupted-lord-finn']) || 0) + 1;
+        const titles = getUnlockedTitles({ ...user, inventory });
+        await client.query(
+          'UPDATE users SET items = $1, inventory = $2, coins = $3, titles = $4 WHERE username = $5',
+          [JSON.stringify(items), JSON.stringify(inventory), coins + bonusCoins, JSON.stringify(titles), username]
+        );
+        await client.query('COMMIT');
+        updatedUser = { ...user, items, inventory, coins: coins + bonusCoins, titles };
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+    } else {
+      const user = await findUser(username);
+      if (!user) return res.status(404).json({ success: false, error: 'Player not found.' });
+      const items = normalizeRecord(user.items);
+      if ((Number(items.giant_present) || 0) < 1) return res.status(400).json({ success: false, error: 'You do not have a Giant Present.' });
+      const coins = Number(user.coins) || 0;
+      if (coins + bonusCoins > MAX_PROGRESSION_VALUE) {
+        return res.status(400).json({ success: false, error: 'Your coin balance is too high to hold this present’s reward.' });
+      }
+      items.giant_present -= 1;
+      items.x_ticket = (Number(items.x_ticket) || 0) + 1;
+      const inventory = normalizeInventory(user.inventory);
+      inventory.rarities['corrupted-lord-finn'] = (Number(inventory.rarities['corrupted-lord-finn']) || 0) + 1;
+      const titles = getUnlockedTitles({ ...user, inventory });
+      await updateUser(username, { items: JSON.stringify(items), inventory: JSON.stringify(inventory), coins: coins + bonusCoins, titles: JSON.stringify(titles) });
+      updatedUser = await findUser(username);
+    }
+    res.json({ success: true, message: 'Merry Christmas!', bonusCoins, contents: ['Corrupted Lord Finn', 'The X Ticket'], user: sanitizeUser(updatedUser) });
+  } catch (error) {
+    console.error('Giant Present opening error:', error.message || error);
+    res.status(503).json({ success: false, error: 'Unable to open the Giant Present.' });
+  } finally {
+    giantPresentOpensInFlight.delete(claimKey);
+  }
 });
 
 app.post('/api/profile/customize', async (req, res) => {
@@ -4078,7 +4286,7 @@ app.post('/api/admin/users/:username', async (req, res) => {
         const potions = normalizeRecord(target.potions, { luck: 0, 'luck-ii': 0, coin: 0, speed: 0 });
         potions[potion] = Math.min(999, (Number(potions[potion]) || 0) + quantity);
         updates = { potions: JSON.stringify(potions) };
-        } else if (type === 'item' && ['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest'].includes(item) && quantity >= 1 && quantity <= 99) {
+        } else if (type === 'item' && ['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest', 'giant_present'].includes(item) && quantity >= 1 && quantity <= 99) {
         const items = normalizeRecord(target.items);
         items[item] = Math.min(999, (Number(items[item]) || 0) + quantity);
         updates = { items: JSON.stringify(items) };
@@ -4123,8 +4331,8 @@ app.post('/api/admin/global-drop', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Choose a quantity from 1 to 99.' });
     }
 
-    const rarity = [...CORE_RARITIES, ...DIVE_OPTIONS].find(option => option.key === key && !option.isItem && !option.halloweenOnly);
-    const itemKeys = ['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest'];
+    const rarity = [...CORE_RARITIES, ...DIVE_OPTIONS].find(option => option.key === key && !option.isItem && !option.halloweenOnly && (!option.christmasOnly || isChristmasUpdateActive()));
+    const itemKeys = ['fragments', 'clovers', 'essence', 'light_essence', 'finn_energy', 'molten_rock', 'ancient_ore', 'event_controller', 'old_potato_sticker', 'empty_vial', 'treasure_chest', 'giant_present'];
     if (!((type === 'rarity' && rarity) || (type === 'potion' && POTION_CATALOG[key]) || (type === 'item' && itemKeys.includes(key)))) {
       return res.status(400).json({ success: false, error: 'Choose a valid rarity, potion, or item.' });
     }
@@ -4133,7 +4341,7 @@ app.post('/api/admin/global-drop', async (req, res) => {
       ? (await executeQuery('SELECT username FROM users')).rows.map(user => user.username)
       : Object.keys(inMemoryStore.users);
 
-    const itemNames = { fragments: 'Portal Fragment', clovers: 'Clover Leaf', essence: 'Sea Essence', light_essence: 'Light Essence', finn_energy: 'Finn Energy', molten_rock: 'Molten Rock', ancient_ore: 'Ancient Ore', event_controller: 'Event Controller', old_potato_sticker: 'Old Potato Sticker', empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest' };
+    const itemNames = { fragments: 'Portal Fragment', clovers: 'Clover Leaf', essence: 'Sea Essence', light_essence: 'Light Essence', finn_energy: 'Finn Energy', molten_rock: 'Molten Rock', ancient_ore: 'Ancient Ore', event_controller: 'Event Controller', old_potato_sticker: 'Old Potato Sticker', empty_vial: 'Empty Vial', treasure_chest: 'Treasure Chest', giant_present: 'Giant Present' };
     const name = type === 'rarity' ? rarity.name : type === 'potion' ? POTION_CATALOG[key].name : itemNames[key];
     if (pool) {
       await executeQuery(
